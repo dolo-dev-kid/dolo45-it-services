@@ -142,7 +142,8 @@ async function handleAdmin(req, res, url) {
     return json(res, 404, { ok: false, error: 'Not found.' });
   } catch (e) {
     console.error('admin failed:', e.message);
-    return json(res, 503, { ok: false, error: 'Database unavailable.' });
+    // PIN already verified above, so error detail is safe to show Wesley.
+    return json(res, 503, { ok: false, error: 'Database unavailable.', detail: String(e.message || e).slice(0, 300) });
   }
 }
 
