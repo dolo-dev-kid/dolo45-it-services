@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dolo45 IT Services — Pittsburgh, PA</title>
-<meta name="description" content="Dolo45 IT Services, Pittsburgh PA. IT work, computer repair, web design, software and app development, graphics, POS setup, business plans. Solo-shop rates, not agency rates.">
+<meta name="description" content="Dolo45 IT Services, Pittsburgh PA. IT work, computer repair, web design, software and app development, graphics, POS setup, business plans. Detailed pricing up front. Solo-shop rates, not agency rates.">
 <style>
   :root{
     --bg:#0b0e13; --panel:#12161f; --panel2:#171c28; --line:#232b3d;
@@ -27,22 +27,29 @@
   h1 .gold{color:var(--gold)}
   .tagline{font-size:clamp(1.05rem,2.6vw,1.35rem);color:var(--muted);max-width:680px;margin:0 auto}
   .hero .cta{margin-top:30px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-  .btn{display:inline-block;padding:13px 28px;border-radius:999px;font-weight:700}
+  .btn{display:inline-block;padding:13px 28px;border-radius:999px;font-weight:700;border:0;cursor:pointer;font-size:1rem}
   .btn.gold{background:var(--gold);color:#141414}
   .btn.gold:hover{background:var(--gold2);text-decoration:none}
-  .btn.ghost{border:1px solid var(--line);color:var(--text)}
+  .btn.ghost{border:1px solid var(--line);color:var(--text);background:transparent}
   .btn.ghost:hover{border-color:var(--gold);text-decoration:none}
   .trust{margin-top:26px;color:var(--muted);font-size:.95rem}
   .trust b{color:var(--text)}
   section{padding:52px 0}
   h2{font-size:clamp(1.5rem,3.4vw,2rem);margin-bottom:8px}
   .sub{color:var(--muted);max-width:720px;margin-bottom:28px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
   .card:hover{border-color:#33405c}
   .card h3{font-size:1.12rem;margin-bottom:4px}
-  .price{color:var(--gold);font-weight:800;margin-bottom:8px}
+  .price{color:var(--gold);font-weight:800;margin-bottom:12px}
   .card p{color:var(--muted);font-size:.96rem}
+  .tiers{list-style:none;margin-top:4px}
+  .tiers li{padding:9px 0;border-top:1px solid var(--line);font-size:.94rem}
+  .tiers li:first-child{border-top:0;padding-top:2px}
+  .tiers .t{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+  .tiers .t .amt{color:var(--gold);white-space:nowrap}
+  .tiers .d{color:var(--muted);font-size:.9rem;margin-top:2px}
+  .note{color:var(--muted);font-size:.88rem;margin-top:12px}
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
   .step{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:22px}
   .step .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#141414;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
@@ -51,8 +58,21 @@
   .proof a.card{display:block;color:var(--text)}
   .proof a.card:hover{text-decoration:none;border-color:var(--gold)}
   .proof .live{color:var(--green);font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
-  .contact{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:38px 28px;text-align:center}
-  .contact p{color:var(--muted);max-width:620px;margin:0 auto 22px}
+  .quotebox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:38px 28px}
+  .quotebox h2{text-align:center}
+  .quotebox .sub{margin:0 auto 26px;text-align:center}
+  form{max-width:680px;margin:0 auto;display:grid;gap:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  label{font-weight:700;font-size:.92rem;display:block;margin-bottom:5px}
+  label .opt{color:var(--muted);font-weight:400}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 14px;font-size:1rem;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+  textarea{min-height:120px;resize:vertical}
+  .hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
+  .formmsg{display:none;border-radius:12px;padding:16px 18px;font-weight:600;text-align:center}
+  .formmsg.ok{display:block;background:rgba(47,191,113,.14);border:1px solid var(--green);color:#b9f4d4}
+  .formmsg.err{display:block;background:rgba(220,70,70,.12);border:1px solid #c04545;color:#ffc9c9}
   footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.92rem;text-align:center}
 </style>
 </head>
@@ -60,7 +80,7 @@
 <header>
   <div class="wrap nav">
     <div class="brand">DOLO<span>45</span> IT SERVICES</div>
-    <a class="btn" href="mailto:robinsonwesley206@gmail.com?subject=IT%20Services%20Request">Get a Quote</a>
+    <a class="btn" href="#quote">Get a Quote</a>
   </div>
 </header>
 
@@ -70,7 +90,7 @@
     <h1>You name it,<br><span class="gold">we frame it.</span></h1>
     <p class="tagline">IT work, computer repair, websites, apps, graphics, and point of sale — built and fixed by one shop that actually ships. Solo-shop rates, not agency rates.</p>
     <div class="cta">
-      <a class="btn gold" href="mailto:robinsonwesley206@gmail.com?subject=IT%20Services%20Request">Start Your Project</a>
+      <a class="btn gold" href="#quote">Start Your Project</a>
       <a class="btn ghost" href="#services">See Services &amp; Rates</a>
     </div>
     <p class="trust"><b>14+ live apps built and running</b> · Same-day response on most requests · Pittsburgh local</p>
@@ -80,58 +100,123 @@
 <section id="services">
   <div class="wrap">
     <h2>Services &amp; Rates</h2>
-    <p class="sub">Straight pricing up front. Rates built on Pittsburgh local pricing — you pay for the work, not an agency's overhead.</p>
+    <p class="sub">Detailed pricing, right here — every package spelled out so you know what things cost before you ever talk to us. Rates built on Pittsburgh local pricing: you pay for the work, not an agency's overhead.</p>
     <div class="grid">
+
       <div class="card">
-        <h3>IT Work / Computer Tech</h3>
-        <div class="price">$90–$110/hr break-fix</div>
-        <p>Diagnostic $65, credited if repaired. Virus removal, SSD upgrade, and new-PC setup $99–$150 flat.</p>
+        <h3>IT Work / Computer Repair</h3>
+        <div class="price">$90–$110/hr break-fix · flat rates below</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Diagnostic</span><span class="amt">$65</span></div><div class="d">Full checkup and a straight answer on what's wrong. The $65 is credited toward your repair if we do the work.</div></li>
+          <li><div class="t"><span>Virus &amp; malware removal</span><span class="amt">$99 flat</span></div><div class="d">Clean-out, protection set up, and a speed check before it comes back to you.</div></li>
+          <li><div class="t"><span>New-PC setup</span><span class="amt">$99 flat</span></div><div class="d">Unbox to ready: accounts, updates, your programs, printer, and files moved over.</div></li>
+          <li><div class="t"><span>SSD upgrade</span><span class="amt">$125 flat</span></div><div class="d">Swap the slow spinning drive for a fast SSD and move everything over. Labor included; drive priced at cost.</div></li>
+          <li><div class="t"><span>Full tune-up combo</span><span class="amt">$150 flat</span></div><div class="d">Virus removal, cleanup, updates, and speed optimization in one visit.</div></li>
+          <li><div class="t"><span>Break-fix labor</span><span class="amt">$90/hr</span></div><div class="d">Standard repair and tech work, billed by the hour.</div></li>
+          <li><div class="t"><span>Emergency / same-day</span><span class="amt">$110/hr</span></div><div class="d">Business down and can't wait? Same-day priority service.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Web Design &amp; Development</h3>
-        <div class="price">Brochure site $500–$1,000</div>
-        <p>Small-business websites, built and launched. Care plan $30–$50/mo for hosting and updates.</p>
+        <div class="price">$500–$1,000 · care plan $30–$50/mo</div>
+        <ul class="tiers">
+          <li><div class="t"><span>One-page site</span><span class="amt">$500</span></div><div class="d">A sharp one-page site for your business: who you are, what you offer, how to reach you. Mobile-ready, launched live.</div></li>
+          <li><div class="t"><span>Multi-page business site</span><span class="amt">$750</span></div><div class="d">Up to 5 pages — home, services, about, gallery, contact — with your branding throughout.</div></li>
+          <li><div class="t"><span>Site with booking or store</span><span class="amt">$1,000</span></div><div class="d">Everything in the business site plus online booking or a storefront so customers can book and buy right on the page.</div></li>
+          <li><div class="t"><span>Care plan — Basic</span><span class="amt">$30/mo</span></div><div class="d">Hosting handled, security updates, and your site kept live and backed up.</div></li>
+          <li><div class="t"><span>Care plan — Plus</span><span class="amt">$50/mo</span></div><div class="d">Everything in Basic plus monthly content changes — new photos, prices, hours, specials.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Software &amp; App Development</h3>
-        <div class="price">Quoted per project</div>
-        <p>Custom software and apps, scoped and priced to the job — from a tool your shop needs to a full app.</p>
+        <div class="price">$90–$110/hr · packages below</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Shop tool / automation</span><span class="amt">$450–$900</span></div><div class="d">A small custom tool that saves your shop time — a calculator, a tracker, a form that files itself. Roughly 5–10 hours of build.</div></li>
+          <li><div class="t"><span>Business app</span><span class="amt">$900–$2,200</span></div><div class="d">Booking, customer lists, inventory, sign-ins, an admin panel for you — a working app for your business, live on the web. Roughly 10–20 hours.</div></li>
+          <li><div class="t"><span>Full custom app</span><span class="amt">$2,200+</span></div><div class="d">Livestreaming, payments, member accounts, the works — like Tap In, our own live social app. Scoped in writing with a firm number before work starts.</div></li>
+          <li><div class="t"><span>Development labor</span><span class="amt">$90–$110/hr</span></div><div class="d">Every package is built at this rate, and you get the hour estimate up front — no surprise bills.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Computer Engineering</h3>
-        <div class="price">Quoted per project</div>
-        <p>Computer engineering work, scoped and priced to the job — tell us what you need built or fixed.</p>
+        <div class="price">$90–$110/hr · packages below</div>
+        <ul class="tiers">
+          <li><div class="t"><span>System checkup &amp; plan</span><span class="amt">$180–$330</span></div><div class="d">We go through your setup — computers, network, backups — and hand you a written plan of what to fix, upgrade, or leave alone. 2–3 hours.</div></li>
+          <li><div class="t"><span>Network &amp; workstation setup</span><span class="amt">$360–$880</span></div><div class="d">New office or shop wired right: network, workstations, printers, shared files, security basics. 4–8 hours.</div></li>
+          <li><div class="t"><span>Custom build / upgrade</span><span class="amt">$90–$110/hr</span></div><div class="d">Custom PC builds and hardware upgrades, parts priced at cost, labor by the hour with an estimate up front.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Graphics &amp; Branding</h3>
-        <div class="price">Logo $350–$650</div>
-        <p>Logos, flyers, and branding. Flyers from $225. Business cards from $150.</p>
+        <div class="price">Logo $350–$650 · flyers from $225 · cards from $150</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Logo — Starter</span><span class="amt">$350</span></div><div class="d">One strong logo concept, refined with you, delivered in print and web files.</div></li>
+          <li><div class="t"><span>Logo — Standard</span><span class="amt">$500</span></div><div class="d">Multiple concepts to choose from, color and black-and-white versions, full file package.</div></li>
+          <li><div class="t"><span>Brand kit</span><span class="amt">$650</span></div><div class="d">Logo, colors, fonts, and a simple brand guide so everything you put out matches.</div></li>
+          <li><div class="t"><span>Flyer design</span><span class="amt">$225</span></div><div class="d">One print-ready flyer that gets read, not tossed.</div></li>
+          <li><div class="t"><span>Flyer + social versions</span><span class="amt">$300</span></div><div class="d">The flyer plus matching versions sized for Facebook, Instagram, and stories.</div></li>
+          <li><div class="t"><span>Business cards</span><span class="amt">$150</span></div><div class="d">Card design, print-ready files, front and back.</div></li>
+          <li><div class="t"><span>Cards + logo refresh</span><span class="amt">$225</span></div><div class="d">New cards with your logo cleaned up and modernized to match.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Point of Sale</h3>
         <div class="price">Setup $350–$975</div>
-        <p>POS setup for small shops — register, payments, and inventory, ready to ring up sales.</p>
+        <ul class="tiers">
+          <li><div class="t"><span>Single register</span><span class="amt">$350</span></div><div class="d">One register set up and taking payments — card reader, receipts, your basic items loaded.</div></li>
+          <li><div class="t"><span>Register + inventory</span><span class="amt">$650</span></div><div class="d">Full product catalog loaded, inventory tracking, taxes set, and a walkthrough so your team can run it.</div></li>
+          <li><div class="t"><span>Full shop setup</span><span class="amt">$975</span></div><div class="d">Multiple registers, inventory, employee logins, reports, and hands-on training for the whole crew.</div></li>
+        </ul>
+        <p class="note">Hardware and payment processing fees are separate and priced at cost — we set up what fits your shop.</p>
       </div>
+
       <div class="card">
         <h3>Business Plans</h3>
         <div class="price">$1,000–$1,800</div>
-        <p>Business plans written for your shop or startup — loan-ready, built around your numbers.</p>
+        <ul class="tiers">
+          <li><div class="t"><span>Startup plan</span><span class="amt">$1,000</span></div><div class="d">The core plan: your offer, your market, your pricing, and how the money works.</div></li>
+          <li><div class="t"><span>Loan-ready plan</span><span class="amt">$1,400</span></div><div class="d">Written the way lenders read them — executive summary, market, operations, and financials.</div></li>
+          <li><div class="t"><span>Full plan + projections</span><span class="amt">$1,800</span></div><div class="d">The complete package with detailed financial projections and a pitch summary you can hand to investors.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Proposals</h3>
-        <div class="price">$75–$150/hr or $1,500–$3,000 flat</div>
-        <p>Proposals written to win work — priced by the hour or as one flat fee for the job.</p>
+        <div class="price">$75–$150/hr · flat $1,500–$3,000</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Proposal help, hourly</span><span class="amt">$75–$150/hr</span></div><div class="d">Review, rewrite, and sharpen a proposal you've started. Lower end for edits, upper end for full writing.</div></li>
+          <li><div class="t"><span>Standard proposal, flat</span><span class="amt">$1,500</span></div><div class="d">A complete proposal for a typical contract, written start to finish.</div></li>
+          <li><div class="t"><span>Large / government proposal</span><span class="amt">$3,000</span></div><div class="d">Big bids with compliance sections, past-performance write-ups, and pricing volumes.</div></li>
+        </ul>
       </div>
+
       <div class="card">
         <h3>Contracts &amp; Agreements</h3>
-        <div class="price">Quoted per project</div>
-        <p>Contracts and agreements — drafting help, not legal advice.</p>
+        <div class="price">$75–$150/hr · flat rates below</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Simple agreement</span><span class="amt">$225–$450</span></div><div class="d">A clean written agreement for a straightforward deal — services, payment terms, deadlines. 3–4 hours of drafting.</div></li>
+          <li><div class="t"><span>Partnership / revenue-share</span><span class="amt">$450–$900</span></div><div class="d">Splits, roles, who owns what, and how either side can exit — spelled out before money moves. 6–8 hours.</div></li>
+          <li><div class="t"><span>Review &amp; plain-English summary</span><span class="amt">$75–$150/hr</span></div><div class="d">Send us a contract you were handed and get back what it actually says, line by line.</div></li>
+        </ul>
+        <p class="note">Drafting help, not legal advice — for high-stakes deals we will tell you to have an attorney review.</p>
       </div>
+
       <div class="card">
         <h3>Managed IT</h3>
-        <div class="price">Quoted per business</div>
-        <p>Ongoing IT support for your business, month to month — priced to your team size.</p>
+        <div class="price">$30–$50/mo per computer</div>
+        <ul class="tiers">
+          <li><div class="t"><span>Small team (1–5 computers)</span><span class="amt">$50/computer/mo</span></div><div class="d">Updates, security, backups checked, and a tech on call when something breaks.</div></li>
+          <li><div class="t"><span>Growing shop (6+ computers)</span><span class="amt">$30/computer/mo</span></div><div class="d">Everything above at the volume rate, plus a monthly health report on your systems.</div></li>
+          <li><div class="t"><span>Website care add-on</span><span class="amt">$30–$50/mo</span></div><div class="d">Add your website to the plan — hosting, updates, and content changes handled.</div></li>
+        </ul>
+        <p class="note">Month to month, no long contract. Repairs beyond maintenance are billed at the $90/hr break-fix rate, diagnostic credited as always.</p>
       </div>
+
     </div>
   </div>
 </section>
@@ -141,8 +226,8 @@
     <h2>How It Works</h2>
     <p class="sub">No runaround. Three steps from first message to finished work.</p>
     <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Tell us the job</h3><p>Email what you need — a repair, a website, an app, a setup. Photos and details help.</p></div>
-      <div class="step"><div class="n">2</div><h3>Get a straight quote</h3><p>You get the price and the timeline up front, in writing, before any work starts.</p></div>
+      <div class="step"><div class="n">1</div><h3>Tell us the job</h3><p>Fill out the quote form right here on the site — a repair, a website, an app, a setup. Details help.</p></div>
+      <div class="step"><div class="n">2</div><h3>Get a straight quote</h3><p>Wesley reaches out with the price and the timeline up front, in writing, before any work starts.</p></div>
       <div class="step"><div class="n">3</div><h3>We build it, you use it</h3><p>Work delivered live and working — with support after launch, not a disappearing act.</p></div>
     </div>
   </div>
@@ -173,12 +258,78 @@
   </div>
 </section>
 
-<section>
+<section id="quote">
   <div class="wrap">
-    <div class="contact">
-      <h2>Ready to get it done?</h2>
-      <p>Send the details of your job and get a straight quote back. Repairs, websites, apps, POS, branding — if it plugs in or logs on, we handle it.</p>
-      <a class="btn gold" href="mailto:robinsonwesley206@gmail.com?subject=IT%20Services%20Request">Email Dolo45 IT Services</a>
+    <div class="quotebox">
+      <h2>Get Your Quote</h2>
+      <p class="sub">Everything happens right here — fill this out and Wesley gets your request instantly. Repairs, websites, apps, POS, branding — if it plugs in or logs on, we handle it.</p>
+      <form id="quoteForm" novalidate>
+        <div class="row">
+          <div>
+            <label for="qName">Your name</label>
+            <input id="qName" name="name" type="text" autocomplete="name" required maxlength="120" placeholder="Jane Smith">
+          </div>
+          <div>
+            <label for="qBusiness">Business name <span class="opt">(optional)</span></label>
+            <input id="qBusiness" name="business" type="text" autocomplete="organization" maxlength="160" placeholder="Smith's Barbershop">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="qContact">Phone or email for reply</label>
+            <input id="qContact" name="contact" type="text" autocomplete="email" required maxlength="160" placeholder="How Wesley reaches you">
+          </div>
+          <div>
+            <label for="qPreferred">Preferred contact method</label>
+            <select id="qPreferred" name="preferred">
+              <option>Phone call</option>
+              <option>Text</option>
+              <option>Email</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="qService">Service needed</label>
+            <select id="qService" name="service" required>
+              <option value="">Pick a service…</option>
+              <option>IT Work / Computer Repair</option>
+              <option>Web Design &amp; Development</option>
+              <option>Software &amp; App Development</option>
+              <option>Computer Engineering</option>
+              <option>Graphics &amp; Branding</option>
+              <option>Point of Sale Setup</option>
+              <option>Business Plan</option>
+              <option>Proposal Writing</option>
+              <option>Contracts &amp; Agreements</option>
+              <option>Managed IT</option>
+              <option>Something Else</option>
+            </select>
+          </div>
+          <div>
+            <label for="qBudget">Budget range <span class="opt">(optional)</span></label>
+            <select id="qBudget" name="budget">
+              <option value="">No set budget yet</option>
+              <option>Under $150</option>
+              <option>$150–$500</option>
+              <option>$500–$1,000</option>
+              <option>$1,000–$2,500</option>
+              <option>$2,500+</option>
+              <option>Monthly plan</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="qDetails">Tell us about the job</label>
+          <textarea id="qDetails" name="details" required maxlength="4000" placeholder="What do you need done? What is it for, and when do you need it by?"></textarea>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="qHp">Company website</label>
+          <input id="qHp" name="company_website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="formmsg" id="formMsg" role="status"></div>
+        <button class="btn gold" type="submit" id="quoteBtn">Send Quote Request</button>
+      </form>
     </div>
   </div>
 </section>
@@ -189,5 +340,45 @@
     <a href="https://dolo-bio.onrender.com">Bio &amp; Booking</a> · <a href="https://tap-in-cakt.onrender.com">Tap In</a> · <a href="https://dolo45-merch.onrender.com">Merch Store</a>
   </div>
 </footer>
+
+<script>
+document.getElementById('quoteForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var btn = document.getElementById('quoteBtn');
+  var msg = document.getElementById('formMsg');
+  msg.className = 'formmsg'; msg.textContent = '';
+  var payload = {
+    name: document.getElementById('qName').value,
+    business: document.getElementById('qBusiness').value,
+    contact: document.getElementById('qContact').value,
+    preferred: document.getElementById('qPreferred').value,
+    service: document.getElementById('qService').value,
+    budget: document.getElementById('qBudget').value,
+    details: document.getElementById('qDetails').value,
+    company_website: document.getElementById('qHp').value
+  };
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    var r = await fetch('/api/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var data = await r.json().catch(function () { return {}; });
+    if (r.ok && data.ok) {
+      msg.className = 'formmsg ok';
+      msg.textContent = 'Request received — thank you! Wesley will reach out to you directly, usually the same day.';
+      e.target.reset();
+    } else {
+      msg.className = 'formmsg err';
+      msg.textContent = data.error || 'Something went wrong. Please check the form and try again.';
+    }
+  } catch (err) {
+    msg.className = 'formmsg err';
+    msg.textContent = 'Could not reach the server. Please try again in a few minutes.';
+  }
+  btn.disabled = false; btn.textContent = 'Send Quote Request';
+});
+</script>
 </body>
 </html>

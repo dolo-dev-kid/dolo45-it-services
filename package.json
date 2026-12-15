@@ -1,1 +1,17 @@
-{"description":"Dolo45 IT Services — Wesley Robinson, Pittsburgh PA. IT work, computer repair, web design and development, software and app development, graphics, POS setup, business plans, proposals and contracts. Solo-shop rates, not agency rates.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"dolo45-it-services","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+  "description": "Dolo45 IT Services \u2014 Wesley Robinson, Pittsburgh PA. IT work, computer repair, web design and development, software and app development, graphics, POS setup, business plans, proposals and contracts. Solo-shop rates, not agency rates.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "name": "dolo45-it-services",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "2.0.0",
+  "dependencies": {
+    "mongodb": "^6.0.0"
+  }
+}

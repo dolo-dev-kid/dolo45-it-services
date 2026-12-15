@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Requests — Dolo45 IT Services Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{
+    --bg:#0b0e13; --panel:#12161f; --panel2:#171c28; --line:#232b3d;
+    --text:#eef1f6; --muted:#9aa6ba; --gold:#e8b93c; --gold2:#f5d06a; --green:#2fbf71;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+  .brand{font-weight:800;letter-spacing:.04em}
+  .brand span{color:var(--gold)}
+  .btn{display:inline-block;padding:10px 22px;border-radius:999px;font-weight:700;border:0;cursor:pointer;font-size:.95rem;background:var(--gold);color:#141414}
+  .btn:hover{background:var(--gold2)}
+  .btn.small{padding:7px 16px;font-size:.88rem}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--gold)}
+  .btn.danger{background:transparent;border:1px solid #7a3030;color:#ff9c9c}
+  main{padding:40px 0 60px}
+  h1{font-size:1.7rem;margin-bottom:6px}
+  .sub{color:var(--muted);margin-bottom:24px}
+  .login{max-width:360px;margin:60px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+  .login h1{font-size:1.3rem}
+  .login p{color:var(--muted);margin-bottom:18px;font-size:.95rem}
+  input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 14px;font-size:1.15rem;text-align:center;letter-spacing:.3em;margin-bottom:14px}
+  input:focus{outline:2px solid var(--gold);border-color:transparent}
+  .err{color:#ff9c9c;font-weight:600;min-height:1.4em;margin-bottom:10px}
+  .counts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:.9rem;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .quote{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
+  .quote.done{opacity:.55}
+  .qhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .qname{font-weight:800;font-size:1.08rem}
+  .qwhen{color:var(--muted);font-size:.88rem}
+  .badge{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 12px}
+  .badge.new{background:rgba(232,185,60,.16);color:var(--gold2);border:1px solid var(--gold)}
+  .badge.contacted{background:rgba(90,150,255,.14);color:#a8c8ff;border:1px solid #4a6ea8}
+  .badge.done{background:rgba(47,191,113,.14);color:#b9f4d4;border:1px solid var(--green)}
+  .qmeta{color:var(--muted);font-size:.94rem;margin:8px 0}
+  .qmeta b{color:var(--text)}
+  .qdetails{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.96rem;margin:10px 0 14px}
+  .qactions{display:flex;gap:10px;flex-wrap:wrap}
+  .empty{color:var(--muted);text-align:center;padding:50px 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand">DOLO<span>45</span> IT SERVICES — ADMIN</div>
+    <button class="btn small ghost hidden" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="login" id="loginBox">
+    <h1>Quote Requests</h1>
+    <p>Enter your admin PIN to see quote requests from the site.</p>
+    <div class="err" id="loginErr"></div>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" maxlength="12">
+    <button class="btn" id="loginBtn" style="width:100%">Sign In</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <h1>Quote Requests</h1>
+    <p class="sub">Newest first. Mark each one contacted or done as you work them.</p>
+    <div class="counts" id="counts"></div>
+    <div id="list"></div>
+  </div>
+</main>
+
+<script>
+var pin = sessionStorage.getItem('it_admin_pin') || '';
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({ 'Content-Type': 'application/json', 'x-admin-pin': pin }, opts.headers || {});
+  var r = await fetch(path, opts);
+  var data = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function load() {
+  var data = await api('/api/admin/quotes');
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+  var quotes = data.quotes || [];
+  var n = { new: 0, contacted: 0, done: 0 };
+  quotes.forEach(function (q) { if (n[q.status] != null) n[q.status]++; });
+  document.getElementById('counts').innerHTML =
+    '<span class="pill"><b>' + n.new + '</b> new</span>' +
+    '<span class="pill"><b>' + n.contacted + '</b> contacted</span>' +
+    '<span class="pill"><b>' + n.done + '</b> done</span>';
+  var list = document.getElementById('list');
+  if (!quotes.length) {
+    list.innerHTML = '<div class="empty">No quote requests yet. When someone fills out the form on the site, it lands here.</div>';
+    return;
+  }
+  list.innerHTML = quotes.map(function (q) {
+    var when = new Date(q.createdAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    var meta = '<b>Service:</b> ' + esc(q.service);
+    if (q.business) meta += ' &nbsp;·&nbsp; <b>Business:</b> ' + esc(q.business);
+    meta += '<br><b>Reply to:</b> ' + esc(q.contact) + ' &nbsp;·&nbsp; <b>Prefers:</b> ' + esc(q.preferred || '—');
+    if (q.budget) meta += ' &nbsp;·&nbsp; <b>Budget:</b> ' + esc(q.budget);
+    return '<div class="quote' + (q.status === 'done' ? ' done' : '') + '">' +
+      '<div class="qhead"><span class="qname">' + esc(q.name) + '</span>' +
+      '<span><span class="badge ' + esc(q.status) + '">' + esc(q.status) + '</span> &nbsp;<span class="qwhen">' + when + ' ET</span></span></div>' +
+      '<div class="qmeta">' + meta + '</div>' +
+      '<div class="qdetails">' + esc(q.details) + '</div>' +
+      '<div class="qactions">' +
+        (q.status !== 'contacted' ? '<button class="btn small" data-act="contacted" data-id="' + q._id + '">Mark contacted</button>' : '') +
+        (q.status !== 'done' ? '<button class="btn small ghost" data-act="done" data-id="' + q._id + '">Mark done</button>' : '<button class="btn small ghost" data-act="new" data-id="' + q._id + '">Reopen</button>') +
+        '<button class="btn small danger" data-act="delete" data-id="' + q._id + '">Delete</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+document.getElementById('list').addEventListener('click', async function (e) {
+  var btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
+  if (act === 'delete' && !confirm('Delete this quote request for good?')) return;
+  btn.disabled = true;
+  try {
+    if (act === 'delete') await api('/api/admin/delete', { method: 'POST', body: JSON.stringify({ id: id }) });
+    else await api('/api/admin/status', { method: 'POST', body: JSON.stringify({ id: id, status: act }) });
+    await load();
+  } catch (err) { alert(err.message); btn.disabled = false; }
+});
+
+async function tryLogin() {
+  pin = document.getElementById('pinInput').value.trim();
+  document.getElementById('loginErr').textContent = '';
+  try {
+    await load();
+    sessionStorage.setItem('it_admin_pin', pin);
+  } catch (err) {
+    document.getElementById('loginErr').textContent = err.message === 'Wrong PIN.' ? 'Wrong PIN — try again.' : err.message;
+  }
+}
+document.getElementById('loginBtn').addEventListener('click', tryLogin);
+document.getElementById('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('logoutBtn').addEventListener('click', function () {
+  sessionStorage.removeItem('it_admin_pin'); location.reload();
+});
+
+if (pin) load().catch(function () { sessionStorage.removeItem('it_admin_pin'); pin = ''; });
+</script>
+</body>
+</html>
