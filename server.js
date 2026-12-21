@@ -74,8 +74,8 @@ function pinOk(req) {
 
 const PRICES = JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'));
 function payments() {
-  const defs = [['PayPal','PAYPAL_LINK'],['Venmo','VENMO_LINK'],['Apple Pay','APPLE_PAY_LINK'],['Chime','CHIME_LINK']];
-  return defs.map(([name, env]) => ({ name, url: process.env[env] || null, available: !!process.env[env] }));
+  const defs = [['PayPal','PAYPAL_LINK'],['Venmo','VENMO_LINK'],['Apple Pay','APPLE_PAY_LINK'],['Chime','CHIME_LINK'],['OnePay','ONEPAY_HANDLE']];
+  return defs.map(([name, env]) => { const v = process.env[env] || null; const isUrl = !!v && /^https?:\/\//i.test(v); return { name, url: isUrl ? v : null, handle: v && !isUrl ? v : null, available: !!v }; });
 }
 async function handleAi(req, res) {
   let b; try { b = await readBody(req); } catch { return json(res, 400, { ok:false, error:'Bad request.' }); }
@@ -88,9 +88,9 @@ async function handleAi(req, res) {
     return { svc, score: words.reduce((a,w) => a + (hay.includes(w) ? 1 : 0), 0) };
   }).filter(x => x.score > 0).sort((a,b) => b.score - a.score).slice(0, 4);
   let answer;
-  if (/pay|paypal|venmo|apple|chime/.test(q)) {
+  if (/pay|paypal|venmo|apple|chime|onepay|one pay/.test(q)) {
     const avail = payments().filter(x => x.available).map(x => x.name);
-    answer = avail.length ? `We accept ${avail.join(', ')}. Use Order Now on the service, or send the quote form and Wesley confirms the total before payment.` : 'We accept PayPal, Venmo, Apple Pay, and Chime. Hit Order Now / send the quote form and Wesley will send the payment link with your confirmed total — no payment until the price is confirmed in writing.';
+    answer = avail.length ? `We accept ${avail.join(', ')}. Use Order Now on the service, or send the quote form and Wesley confirms the total before payment.` : 'We accept PayPal, Venmo, Apple Pay, Chime, and OnePay. Hit Order Now / send the quote form and Wesley will send the payment link with your confirmed total — no payment until the price is confirmed in writing.';
   } else if (/remote/.test(q) && !scored.length) {
     answer = 'Remote Access: 30 minutes $49, 60 minutes $79, remote virus removal $99, remote setup $99, Remote Support Plan $49/month. Hit Order Now in the Remote Access tab.';
   } else if (scored.length) {

@@ -230,7 +230,7 @@
 </div></section>
 <section id="payments"><div class="wrap">
 <h2>Pay Your Way</h2>
-<p class="sub">Order Now, get your total confirmed in writing, then pay by PayPal, Venmo, Apple Pay, or Chime.</p>
+<p class="sub">Order Now, get your total confirmed in writing, then pay by PayPal, Venmo, Apple Pay, Chime, or OnePay.</p>
 <div class="grid" id="payGrid"></div>
 </div></section>
 <section>
@@ -424,8 +424,10 @@ fetch('/api/payments').then(r=>r.json()).then(d=>{
   d.payments.forEach(x=>{
     var div=document.createElement('div');div.className='card';
     var h=document.createElement('h3');h.textContent=x.name;div.appendChild(h);
+    if(x.handle){var hp=document.createElement('p');hp.className='payhandle';hp.textContent=x.handle;div.appendChild(hp);}
     var a=document.createElement('a');
     if(x.available&&x.url){a.href=x.url;a.target='_blank';a.rel='noopener';a.className='paybtn';a.textContent='Pay with '+x.name;}
+    else if(x.available&&x.handle){a.href='#quote';a.className='paybtn';a.textContent='Pay with '+x.name+' '+x.handle;}
     else{a.href='#quote';a.className='paybtn off';a.textContent='Order Now — link sent with quote';}
     div.appendChild(a);grid.appendChild(div);
   });
