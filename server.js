@@ -31,6 +31,7 @@ const SERVICES = [
   'Proposal Writing',
   'Contracts & Agreements',
   'Managed IT',
+  'Remote Access Services',
   'Something Else',
 ];
 
@@ -71,6 +72,34 @@ function pinOk(req) {
   return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(ADMIN_PIN));
 }
 
+const PRICES = JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'));
+function payments() {
+  const defs = [['PayPal','PAYPAL_LINK'],['Venmo','VENMO_LINK'],['Apple Pay','APPLE_PAY_LINK'],['Chime','CHIME_LINK']];
+  return defs.map(([name, env]) => ({ name, url: process.env[env] || null, available: !!process.env[env] }));
+}
+async function handleAi(req, res) {
+  let b; try { b = await readBody(req); } catch { return json(res, 400, { ok:false, error:'Bad request.' }); }
+  const q = String(b.message || '').toLowerCase().slice(0, 500);
+  if (!q) return json(res, 400, { ok:false, error:'Ask me about a price.' });
+  const stop = new Set(['how','much','cost','price','for','the','a','an','do','you','charge','what','is','to','me','please']);
+  const words = q.replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+  const scored = PRICES.services.map(svc => {
+    const hay = (svc.name + ' ' + svc.category + ' ' + svc.notes).toLowerCase();
+    return { svc, score: words.reduce((a,w) => a + (hay.includes(w) ? 1 : 0), 0) };
+  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score).slice(0, 4);
+  let answer;
+  if (/pay|paypal|venmo|apple|chime/.test(q)) {
+    const avail = payments().filter(x => x.available).map(x => x.name);
+    answer = avail.length ? `We accept ${avail.join(', ')}. Use Order Now on the service, or send the quote form and Wesley confirms the total before payment.` : 'We accept PayPal, Venmo, Apple Pay, and Chime. Hit Order Now / send the quote form and Wesley will send the payment link with your confirmed total — no payment until the price is confirmed in writing.';
+  } else if (/remote/.test(q) && !scored.length) {
+    answer = 'Remote Access: 30 minutes $49, 60 minutes $79, remote virus removal $99, remote setup $99, Remote Support Plan $49/month. Hit Order Now in the Remote Access tab.';
+  } else if (scored.length) {
+    answer = scored.map(({svc}) => `${svc.name}: $${svc.price_usd} ${svc.unit}${svc.notes ? ' (' + svc.notes + ')' : ''}`).join('. ') + '. Final quote is confirmed in writing before work starts. Want me to point you to Order Now?';
+  } else {
+    answer = 'I have every price on hand — try asking about diagnostic ($65), virus removal ($99), remote session ($49/30 min), website ($500+), app ($900+), POS setup ($350+), or managed IT ($30-$50/computer/month).';
+  }
+  return json(res, 200, { ok:true, answer, matches: scored.map(x => x.svc) });
+}
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
 async function handleQuote(req, res) {
@@ -152,6 +181,9 @@ const server = http.createServer(async (req, res) => {
   if (url === '/health' || url === '/api/health') {
     return json(res, 200, { ok: true, app: 'dolo45-it-services' });
   }
+  if (url === '/api/prices' && req.method === 'GET') return json(res, 200, { ok:true, ...PRICES });
+  if (url === '/api/payments' && req.method === 'GET') return json(res, 200, { ok:true, payments: payments() });
+  if (url === '/api/ai-chat' && req.method === 'POST') return handleAi(req, res);
   if (url === '/api/quote' && req.method === 'POST') return handleQuote(req, res);
   if (url.startsWith('/api/admin/')) return handleAdmin(req, res, url);
   if (url.startsWith('/api/')) return json(res, 404, { ok: false, error: 'Not found.' });

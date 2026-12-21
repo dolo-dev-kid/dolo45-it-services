@@ -1,0 +1,295 @@
+{
+  "currency": "USD",
+  "updated": "2026-12-21",
+  "note": "Solo-shop Pittsburgh rates. Final quote confirmed in writing before work. Pay by PayPal, Venmo, Apple Pay, or Chime.",
+  "services": [
+    {
+      "id": "diagnostic",
+      "name": "Diagnostic",
+      "price_usd": 65,
+      "unit": "flat",
+      "category": "IT Work / Computer Repair",
+      "notes": "Credited toward repair"
+    },
+    {
+      "id": "virus-removal",
+      "name": "Virus & malware removal",
+      "price_usd": 99,
+      "unit": "flat",
+      "category": "IT Work / Computer Repair",
+      "notes": ""
+    },
+    {
+      "id": "new-pc-setup",
+      "name": "New-PC setup",
+      "price_usd": 99,
+      "unit": "flat",
+      "category": "IT Work / Computer Repair",
+      "notes": ""
+    },
+    {
+      "id": "ssd-upgrade",
+      "name": "SSD upgrade labor",
+      "price_usd": 125,
+      "unit": "flat",
+      "category": "IT Work / Computer Repair",
+      "notes": "Drive at cost"
+    },
+    {
+      "id": "tune-up",
+      "name": "Full tune-up combo",
+      "price_usd": 150,
+      "unit": "flat",
+      "category": "IT Work / Computer Repair",
+      "notes": ""
+    },
+    {
+      "id": "break-fix",
+      "name": "Break-fix labor",
+      "price_usd": 90,
+      "unit": "per hour",
+      "category": "IT Work / Computer Repair",
+      "notes": ""
+    },
+    {
+      "id": "emergency",
+      "name": "Emergency / same-day",
+      "price_usd": 110,
+      "unit": "per hour",
+      "category": "IT Work / Computer Repair",
+      "notes": ""
+    },
+    {
+      "id": "remote-30",
+      "name": "Remote Access Session \u2014 30 minutes",
+      "price_usd": 49,
+      "unit": "flat",
+      "category": "Remote Access Services",
+      "notes": "Secure remote troubleshooting"
+    },
+    {
+      "id": "remote-60",
+      "name": "Remote Access Session \u2014 60 minutes",
+      "price_usd": 79,
+      "unit": "flat",
+      "category": "Remote Access Services",
+      "notes": "Secure remote repair/setup"
+    },
+    {
+      "id": "remote-virus",
+      "name": "Remote virus & malware removal",
+      "price_usd": 99,
+      "unit": "flat",
+      "category": "Remote Access Services",
+      "notes": ""
+    },
+    {
+      "id": "remote-setup",
+      "name": "Remote new-PC / software setup",
+      "price_usd": 99,
+      "unit": "flat",
+      "category": "Remote Access Services",
+      "notes": ""
+    },
+    {
+      "id": "remote-monthly",
+      "name": "Remote Support Plan",
+      "price_usd": 49,
+      "unit": "per month",
+      "category": "Remote Access Services",
+      "notes": "Priority remote help, 1 computer"
+    },
+    {
+      "id": "one-page",
+      "name": "One-page website",
+      "price_usd": 500,
+      "unit": "flat",
+      "category": "Web Design & Development",
+      "notes": ""
+    },
+    {
+      "id": "business-site",
+      "name": "Multi-page business site (up to 5)",
+      "price_usd": 750,
+      "unit": "flat",
+      "category": "Web Design & Development",
+      "notes": ""
+    },
+    {
+      "id": "store-site",
+      "name": "Site with booking or store",
+      "price_usd": 1000,
+      "unit": "flat",
+      "category": "Web Design & Development",
+      "notes": ""
+    },
+    {
+      "id": "care-basic",
+      "name": "Website care \u2014 Basic",
+      "price_usd": 30,
+      "unit": "per month",
+      "category": "Web Design & Development",
+      "notes": ""
+    },
+    {
+      "id": "care-plus",
+      "name": "Website care \u2014 Plus",
+      "price_usd": 50,
+      "unit": "per month",
+      "category": "Web Design & Development",
+      "notes": ""
+    },
+    {
+      "id": "shop-tool",
+      "name": "Shop tool / automation",
+      "price_usd": 450,
+      "unit": "from",
+      "category": "Software & App Development",
+      "notes": "$450-$900"
+    },
+    {
+      "id": "business-app",
+      "name": "Business app",
+      "price_usd": 900,
+      "unit": "from",
+      "category": "Software & App Development",
+      "notes": "$900-$2,200"
+    },
+    {
+      "id": "custom-app",
+      "name": "Full custom app",
+      "price_usd": 2200,
+      "unit": "from",
+      "category": "Software & App Development",
+      "notes": "Scoped in writing"
+    },
+    {
+      "id": "dev-labor",
+      "name": "Development labor",
+      "price_usd": 90,
+      "unit": "per hour",
+      "category": "Software & App Development",
+      "notes": "$90-$110/hr"
+    },
+    {
+      "id": "system-checkup",
+      "name": "System checkup & plan",
+      "price_usd": 180,
+      "unit": "from",
+      "category": "Computer Engineering",
+      "notes": "$180-$330"
+    },
+    {
+      "id": "network-setup",
+      "name": "Network & workstation setup",
+      "price_usd": 360,
+      "unit": "from",
+      "category": "Computer Engineering",
+      "notes": "$360-$880"
+    },
+    {
+      "id": "logo-starter",
+      "name": "Logo \u2014 Starter",
+      "price_usd": 350,
+      "unit": "flat",
+      "category": "Graphics & Branding",
+      "notes": ""
+    },
+    {
+      "id": "logo-standard",
+      "name": "Logo \u2014 Standard",
+      "price_usd": 500,
+      "unit": "flat",
+      "category": "Graphics & Branding",
+      "notes": ""
+    },
+    {
+      "id": "brand-kit",
+      "name": "Brand kit",
+      "price_usd": 650,
+      "unit": "flat",
+      "category": "Graphics & Branding",
+      "notes": ""
+    },
+    {
+      "id": "flyer",
+      "name": "Flyer design",
+      "price_usd": 225,
+      "unit": "flat",
+      "category": "Graphics & Branding",
+      "notes": ""
+    },
+    {
+      "id": "business-cards",
+      "name": "Business cards",
+      "price_usd": 150,
+      "unit": "flat",
+      "category": "Graphics & Branding",
+      "notes": ""
+    },
+    {
+      "id": "pos-single",
+      "name": "POS single register setup",
+      "price_usd": 350,
+      "unit": "flat",
+      "category": "Point of Sale Setup",
+      "notes": ""
+    },
+    {
+      "id": "pos-inventory",
+      "name": "POS register + inventory",
+      "price_usd": 650,
+      "unit": "flat",
+      "category": "Point of Sale Setup",
+      "notes": ""
+    },
+    {
+      "id": "pos-full",
+      "name": "POS full shop setup",
+      "price_usd": 975,
+      "unit": "flat",
+      "category": "Point of Sale Setup",
+      "notes": ""
+    },
+    {
+      "id": "business-plan",
+      "name": "Business plan \u2014 Startup",
+      "price_usd": 1000,
+      "unit": "flat",
+      "category": "Business Plan",
+      "notes": "Loan-ready $1,400, full $1,800"
+    },
+    {
+      "id": "proposal",
+      "name": "Proposal \u2014 standard flat",
+      "price_usd": 1500,
+      "unit": "flat",
+      "category": "Proposal Writing",
+      "notes": "Large/government $3,000"
+    },
+    {
+      "id": "agreement",
+      "name": "Simple agreement drafting",
+      "price_usd": 225,
+      "unit": "from",
+      "category": "Contracts & Agreements",
+      "notes": "$225-$450"
+    },
+    {
+      "id": "managed-small",
+      "name": "Managed IT small team",
+      "price_usd": 50,
+      "unit": "per computer/month",
+      "category": "Managed IT",
+      "notes": "1-5 computers"
+    },
+    {
+      "id": "managed-growing",
+      "name": "Managed IT growing shop",
+      "price_usd": 30,
+      "unit": "per computer/month",
+      "category": "Managed IT",
+      "notes": "6+ computers"
+    }
+  ]
+}

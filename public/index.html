@@ -80,7 +80,7 @@
 <header>
   <div class="wrap nav">
     <div class="brand">DOLO<span>45</span> IT SERVICES</div>
-    <a class="btn" href="#quote">Get a Quote</a>
+    <nav style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="#services">Services</a><a href="#remote">Remote Access</a><a href="#payments">Payments</a><a class="btn" href="#quote">Get a Quote</a></nav>
   </div>
 </header>
 
@@ -221,6 +221,18 @@
   </div>
 </section>
 
+
+<section id="remote"><div class="wrap">
+<h2>Remote Access Services</h2>
+<p class="sub">Secure remote help from anywhere — Wesley connects with your permission, fixes it while you watch, and disconnects when done. No drop-off, no waiting room.</p>
+<div class="grid" id="remoteGrid"></div>
+<p class="note">You approve every connection. Never share a remote-access code with anyone who called you unsolicited — we only connect after you order here.</p>
+</div></section>
+<section id="payments"><div class="wrap">
+<h2>Pay Your Way</h2>
+<p class="sub">Order Now, get your total confirmed in writing, then pay by PayPal, Venmo, Apple Pay, or Chime.</p>
+<div class="grid" id="payGrid"></div>
+</div></section>
 <section>
   <div class="wrap">
     <h2>How It Works</h2>
@@ -303,6 +315,7 @@
               <option>Proposal Writing</option>
               <option>Contracts &amp; Agreements</option>
               <option>Managed IT</option>
+              <option>Remote Access Services</option>
               <option>Something Else</option>
             </select>
           </div>
@@ -378,6 +391,53 @@ document.getElementById('quoteForm').addEventListener('submit', async function (
     msg.textContent = 'Could not reach the server. Please try again in a few minutes.';
   }
   btn.disabled = false; btn.textContent = 'Send Quote Request';
+});
+</script>
+
+<style>
+#aiBtn{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--gold);color:#141414;border:0;border-radius:999px;padding:14px 20px;font-weight:800;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#aiBox{display:none;position:fixed;right:18px;bottom:76px;z-index:50;width:min(360px,calc(100vw - 36px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+#aiLog{max-height:300px;overflow:auto;display:grid;gap:10px;margin-bottom:12px;font-size:.94rem}
+#aiLog .me{color:var(--gold2)} #aiLog .bot{color:var(--text)}
+.paybtn{display:inline-block;margin:6px 6px 0 0;padding:10px 16px;border-radius:999px;background:var(--gold);color:#141414;font-weight:700}
+.paybtn.off{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+</style>
+<button id="aiBtn" type="button">Ask Prices</button>
+<div id="aiBox"><h3 style="margin-bottom:10px">Dolo45 Price Assistant</h3><div id="aiLog"><div class="bot">Ask me any price — remote session, virus removal, website, app, POS…</div></div>
+<form id="aiForm" style="display:flex;gap:8px"><input id="aiInput" placeholder="How much for remote help?" maxlength="500"><button class="btn gold" type="submit">Ask</button></form></div>
+<script>
+function orderNow(service){var sel=document.getElementById('qService');sel.value=service;document.getElementById('quote').scrollIntoView({behavior:'smooth'});}
+fetch('/api/prices').then(r=>r.json()).then(d=>{
+  var grid=document.getElementById('remoteGrid');
+  d.services.filter(x=>x.category==='Remote Access Services').forEach(x=>{
+    var div=document.createElement('div');div.className='card';
+    div.innerHTML='<h3></h3><div class="price"></div><p></p><button class="btn gold" type="button">Order Now</button>';
+    div.querySelector('h3').textContent=x.name;
+    div.querySelector('.price').textContent='$'+x.price_usd+' '+x.unit;
+    div.querySelector('p').textContent=x.notes||'';
+    div.querySelector('button').onclick=function(){orderNow('Remote Access Services');document.getElementById('qDetails').value='Order: '+x.name+' ($'+x.price_usd+' '+x.unit+')';};
+    grid.appendChild(div);
+  });
+}).catch(function(){});
+fetch('/api/payments').then(r=>r.json()).then(d=>{
+  var grid=document.getElementById('payGrid');
+  d.payments.forEach(x=>{
+    var div=document.createElement('div');div.className='card';
+    var h=document.createElement('h3');h.textContent=x.name;div.appendChild(h);
+    var a=document.createElement('a');
+    if(x.available&&x.url){a.href=x.url;a.target='_blank';a.rel='noopener';a.className='paybtn';a.textContent='Pay with '+x.name;}
+    else{a.href='#quote';a.className='paybtn off';a.textContent='Order Now — link sent with quote';}
+    div.appendChild(a);grid.appendChild(div);
+  });
+}).catch(function(){});
+document.getElementById('aiBtn').onclick=function(){var b=document.getElementById('aiBox');b.style.display=b.style.display==='block'?'none':'block';};
+document.getElementById('aiForm').addEventListener('submit',async function(e){e.preventDefault();
+  var inp=document.getElementById('aiInput'),log=document.getElementById('aiLog'),q=inp.value.trim();if(!q)return;
+  log.innerHTML+='<div class="me"></div>';log.lastChild.textContent='You: '+q;inp.value='';
+  try{var r=await fetch('/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});var d=await r.json();
+  log.innerHTML+='<div class="bot"></div>';log.lastChild.textContent=d.answer||d.error||'Try asking about a service price.';}
+  catch(err){log.innerHTML+='<div class="bot">Price assistant is offline — prices are listed on this page.</div>';}
+  log.scrollTop=log.scrollHeight;
 });
 </script>
 </body>
