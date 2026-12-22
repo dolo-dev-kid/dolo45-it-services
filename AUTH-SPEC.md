@@ -25,11 +25,15 @@ repo — env var names only (§8).
    spends money, books, posts, messages, or accesses member content.
    Unverified accounts can sign in only to a "verify your email"
    screen with a resend button.
-3. **Verification mail comes from Legendary Legacy** —
-   `legendarylegacy465@gmail.com` (display name "Legendary Legacy")
-   via Gmail SMTP with an app password, or Resend on a verified
-   domain when volume outgrows Gmail (§7). Never from a personal
-   inbox, never with credentials in code.
+3. **Verification mail is sent from `robinsonwesley206@gmail.com`**
+   (display name "Legendary Legacy") via Gmail SMTP with an app
+   password on that account, or Resend on a verified domain when
+   volume outgrows Gmail (§7). It is NOT sent from
+   `legendarylegacy465@gmail.com`: replies go to
+   `legendarylegacy465@gmail.com` (reply-to), and mail arriving in
+   the robinsonwesley206 inbox is forwarded to
+   `legendarylegacy465@gmail.com` (§7). Never with credentials in
+   code.
 4. **One user record per app.** Apps do not share a users collection
    or a database; each app has its own Mongo database/cluster, so a
    leak or outage in one app does not take down the others. Same
@@ -203,8 +207,9 @@ auto-merged silently.
 
 ## 7. Sending verification mail — Legendary Legacy
 
-**Sender:** `Legendary Legacy <legendarylegacy465@gmail.com>`.
-Replies land in that inbox, which Christy triages per
+**Sender:** `Legendary Legacy <robinsonwesley206@gmail.com>`.
+**Reply-to / forwarding destination:** `legendarylegacy465@gmail.com`.
+Replies land in the Legendary Legacy inbox, which Christy triages per
 `EMAIL-WORKFLOW.md` (order/customer mail she handles; technical /
 repo / can't-complete items forwarded to Destiny).
 
@@ -214,12 +219,24 @@ repo / can't-complete items forwarded to Destiny).
   (App passwords require 2-Step Verification; the normal Gmail
   password will not work for SMTP and must never be used in code.)
 - SMTP: `smtp.gmail.com`, port 587 STARTTLS (or 465 SSL),
-  user `legendarylegacy465@gmail.com`, pass = app password.
+  user `robinsonwesley206@gmail.com`, pass = app password created
+  on the robinsonwesley206 account (2-Step Verification must be on
+  for THAT account). Gmail requires the From address to match the
+  authenticated account (or a verified send-as alias), so do not
+  set MAIL_FROM to legendarylegacy465 while authenticating as
+  robinsonwesley206 — use reply-to for the Legendary Legacy inbox.
+- Forwarding (account setting, done by Wesley on his phone /
+  Gmail settings — not code): in robinsonwesley206@gmail.com,
+  Settings → See all settings → Forwarding and POP/IMAP → add
+  forwarding address `legendarylegacy465@gmail.com`, confirm the
+  verification message in the Legendary Legacy inbox, then enable
+  "Forward a copy of incoming mail to legendarylegacy465@gmail.com".
+  Until that is confirmed, forwarding is not active.
 - Node: `nodemailer` with those settings from env (§8).
 - Limits to respect: Gmail sending caps (~500 recipients/day on a
   standard account) and spam-folder risk without SPF/DKIM on a
   custom domain. Fine for launch volume; monitor bounces in the
-  Legendary Legacy inbox.
+  robinsonwesley206 inbox (forwarded to Legendary Legacy).
 
 ### Option B — Resend (scale-up, recommended once volume grows)
 - Verify a sending domain (SPF/DKIM DNS records) so mail passes
@@ -249,8 +266,9 @@ MONGODB_URI=            # per-app database, own cluster
 JWT_SECRET=             # per app, long random, rotate if leaked
 APP_URL=                # public base URL, for links in email
 MAIL_PROVIDER=gmail     # gmail | resend
-MAIL_FROM="Legendary Legacy <legendarylegacy465@gmail.com>"
-GMAIL_SMTP_USER=legendarylegacy465@gmail.com
+MAIL_FROM="Legendary Legacy <robinsonwesley206@gmail.com>"
+MAIL_REPLY_TO=legendarylegacy465@gmail.com
+GMAIL_SMTP_USER=robinsonwesley206@gmail.com
 GMAIL_APP_PASSWORD=     # Google app password, secure entry only
 RESEND_API_KEY=         # only if MAIL_PROVIDER=resend
 OWNER_PHONE=            # existing order-notification number (merch)
@@ -298,11 +316,16 @@ URL, then note completion in that repo's README.
 
 ## 11. What Wesley needs to do (one time)
 
-1. Turn on 2-Step Verification for `legendarylegacy465@gmail.com`
-   if not already on, create a Google **app password** for the apps.
-2. Paste it only into Render env (`GMAIL_APP_PASSWORD`) / secure
-   entry when Destiny prompts — never in chat.
-3. Later, when volume grows: approve a sending domain + Resend
+1. Turn on 2-Step Verification for `robinsonwesley206@gmail.com`
+   (the sending account — not legendarylegacy465), create a Google
+   **app password** for the apps on that account.
+2. Paste it only into Render env (`GMAIL_APP_PASSWORD`; Tap In:
+   `SMTP_PASS` with `SMTP_USER=robinsonwesley206@gmail.com`) /
+   secure entry when Destiny prompts — never in chat.
+3. Set up forwarding from robinsonwesley206@gmail.com to
+   legendarylegacy465@gmail.com in Gmail settings (§7) and confirm
+   it from the Legendary Legacy inbox.
+4. Later, when volume grows: approve a sending domain + Resend
    (Option B) so verification mail reliably avoids spam folders.
 
 ---

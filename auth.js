@@ -1,5 +1,8 @@
 // Legendary Legacy auth — sign-in + email verification (AUTH-SPEC.md)
-// Sender: Legendary Legacy <legendarylegacy465@gmail.com> via Gmail SMTP.
+// Sender: Legendary Legacy <robinsonwesley206@gmail.com> via Gmail SMTP.
+// Reply-to + forwarding destination: legendarylegacy465@gmail.com
+// (forwarding robinsonwesley206 -> legendarylegacy465 is a Gmail
+// account setting Wesley enables; see AUTH-SPEC.md §7).
 // Env: GMAIL_APP_PASSWORD (required to actually send), JWT_SECRET,
 // MONGODB_URI (optional; in-memory fallback for demo/dev only),
 // APP_URL, MAIL_FROM, GMAIL_SMTP_USER.
@@ -33,8 +36,8 @@ function publicUser(u){return{id:u._id,name:u.name,email:u.email,role:u.role||'c
 function mailConfigured(){return !!(process.env.GMAIL_APP_PASSWORD||process.env.MAIL_TRANSPORT==='mock');}
 async function sendMail(to,subject,text){
   if(process.env.MAIL_TRANSPORT==='mock'){sentMail.push({to,subject,text});return{ok:true,mock:true};}
-  if(!process.env.GMAIL_APP_PASSWORD){console.log('[auth] MAIL NOT CONFIGURED: set GMAIL_APP_PASSWORD in Render env to send verification email from legendarylegacy465@gmail.com. Skipped mail to',to);return{ok:false,reason:'mail-not-configured'};}
-  try{const nodemailer=require('nodemailer');const tr=nodemailer.createTransport({host:'smtp.gmail.com',port:587,secure:false,auth:{user:process.env.GMAIL_SMTP_USER||'legendarylegacy465@gmail.com',pass:process.env.GMAIL_APP_PASSWORD}});await tr.sendMail({from:process.env.MAIL_FROM||'Legendary Legacy <legendarylegacy465@gmail.com>',to,subject,text});return{ok:true};}
+  if(!process.env.GMAIL_APP_PASSWORD){console.log('[auth] MAIL NOT CONFIGURED: set GMAIL_APP_PASSWORD in Render env to send verification email from robinsonwesley206@gmail.com. Skipped mail to',to);return{ok:false,reason:'mail-not-configured'};}
+  try{const nodemailer=require('nodemailer');const tr=nodemailer.createTransport({host:'smtp.gmail.com',port:587,secure:false,auth:{user:process.env.GMAIL_SMTP_USER||'robinsonwesley206@gmail.com',pass:process.env.GMAIL_APP_PASSWORD}});await tr.sendMail({from:process.env.MAIL_FROM||'Legendary Legacy <robinsonwesley206@gmail.com>',replyTo:process.env.MAIL_REPLY_TO||'legendarylegacy465@gmail.com',to,subject,text});return{ok:true};}
   catch(e){console.log('[auth] mail send failed:',String(e.message||e).slice(0,200));return{ok:false};}
 }
 function appUrl(req){return (process.env.APP_URL||DEFAULT_APP_URL||('https://'+(req.headers.host||'localhost'))).replace(/\/$/,'');}
