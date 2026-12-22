@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { handleAuth, mailConfigured } = require('./auth.js');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -179,7 +180,13 @@ async function handleAdmin(req, res, url) {
 const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/health' || url === '/api/health') {
-    return json(res, 200, { ok: true, app: 'dolo45-it-services' });
+    return json(res, 200, { ok: true, app: 'dolo45-it-services', authMailConfigured: mailConfigured() });
+  }
+  if (url.startsWith('/api/auth/') || url === '/verify-email') {
+    let body = {};
+    if (req.method === 'POST' || req.method === 'PATCH') { try { body = await readBody(req); } catch { return json(res, 400, { ok:false, error:'Bad request.' }); } }
+    const q = new URL(req.url, 'http://x').searchParams;
+    if (await handleAuth(req, res, url, q, body)) return;
   }
   if (url === '/api/prices' && req.method === 'GET') return json(res, 200, { ok:true, ...PRICES });
   if (url === '/api/payments' && req.method === 'GET') return json(res, 200, { ok:true, payments: payments() });

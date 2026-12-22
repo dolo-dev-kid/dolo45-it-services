@@ -442,5 +442,40 @@ document.getElementById('aiForm').addEventListener('submit',async function(e){e.
   log.scrollTop=log.scrollHeight;
 });
 </script>
+<!-- Legendary Legacy sign-in + email verification -->
+<section id="ll-auth" style="max-width:520px;margin:24px auto;padding:20px;border:1px solid #c9a227;border-radius:16px;background:#141005;color:#f5eeda;font-family:system-ui,Arial,sans-serif">
+<h2 style="color:#e8c547;margin:0 0 6px">👑 Sign In / Create Account</h2>
+<p style="color:#cfc39a;font-size:14px;margin:0 0 14px">Verification email comes from <b>Legendary Legacy</b> (legendarylegacy465@gmail.com). Guest checkout still works.</p>
+<div id="llAuthSignedIn" style="display:none"><p id="llAuthHello"></p><button id="llLogout" style="background:#333;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer">Sign Out</button></div>
+<form id="llAuthForm" style="display:grid;gap:10px">
+<label>Name (new accounts) <input name="name" autocomplete="name" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<label>Email <input name="email" type="email" required autocomplete="email" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<label>Password <input name="password" type="password" autocomplete="current-password" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<label>6-digit verification code <input name="code" inputmode="numeric" maxlength="6" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" data-act="login" style="background:#c9a227;color:#000;border:0;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer">Sign In</button>
+<button type="button" data-act="register" style="background:#171717;color:#e8c547;border:1px solid #c9a227;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer">Create Account</button>
+<button type="button" data-act="verify" style="background:#171717;color:#e8c547;border:1px solid #c9a227;border-radius:9px;padding:11px 16px;cursor:pointer">Verify Code</button>
+<button type="button" data-act="resend" style="background:none;color:#e8c547;border:0;cursor:pointer">Resend verification</button>
+<button type="button" data-act="forgot" style="background:none;color:#e8c547;border:0;cursor:pointer">Forgot password</button>
+</div>
+<p id="llAuthMsg" style="font-size:14px;color:#d8c98a;min-height:20px"></p>
+</form></section>
+<script>
+(function(){const f=document.getElementById('llAuthForm'),m=document.getElementById('llAuthMsg');
+async function post(p,b){const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json().catch(()=>({ok:false,error:'Network error'}));}
+async function me(){try{const r=await fetch('/api/auth/me');const j=await r.json();if(j.ok){document.getElementById('llAuthSignedIn').style.display='block';f.style.display='none';document.getElementById('llAuthHello').textContent='Signed in as '+j.user.name+' ('+j.user.email+')';}}catch(e){}}
+f.addEventListener('click',async e=>{const act=e.target.dataset&&e.target.dataset.act;if(!act)return;const d=Object.fromEntries(new FormData(f));let j;
+ if(act==='login')j=await post('/api/auth/login',d);
+ else if(act==='register')j=await post('/api/auth/register',d);
+ else if(act==='verify')j=await post('/api/auth/verify-code',d);
+ else if(act==='resend')j=await post('/api/auth/resend-verification',d);
+ else if(act==='forgot')j=await post('/api/auth/forgot-password',d);
+ m.textContent=(j&&(j.message||j.error))||'Done.';if(j&&j.ok&&act==='login')me();});
+document.getElementById('llLogout').onclick=async()=>{await post('/api/auth/logout',{});location.reload();};
+const reset=new URLSearchParams(location.search).get('reset');
+if(reset){const pw=prompt('Enter your new password (8+ characters)');if(pw)post('/api/auth/reset-password',{token:reset,newPassword:pw}).then(j=>{m.textContent=j.message||j.error;history.replaceState({},'',location.pathname);});}
+me();})();
+</script>
 </body>
 </html>
