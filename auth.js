@@ -9,6 +9,7 @@
 // No secrets in code. If GMAIL_APP_PASSWORD is missing, mail is skipped
 // with a clear log line and the site stays up.
 const crypto = require('crypto');
+const { recordEvent, cleanRef } = require('./admin.js');
 const APP_NAME = 'Dolo45 IT Services';
 const DB_NAME = 'dolo45_it_services';
 const DEFAULT_APP_URL = 'https://dolo45-it-services-f6lr.onrender.com';
@@ -32,7 +33,7 @@ async function col(){
 }
 async function findUser(q){const c=await col();if(c)return c.findOne(q);for(const u of memUsers.values()){if(Object.entries(q).every(([k,v])=>u[k]===v))return u;}return null;}
 async function saveUser(u){u.updatedAt=new Date();const c=await col();if(c){await c.updateOne({_id:u._id},{$set:u},{upsert:true});}else memUsers.set(u.email,u);return u;}
-function publicUser(u){return{id:u._id,name:u.name,email:u.email,role:u.role||'customer',emailVerified:!!u.emailVerified};}
+function publicUser(u){const internal=String(u.email||'').endsWith('@users.dolo45-it-services.local');return{id:u._id,name:u.name,username:u.username||null,email:internal?null:u.email,role:u.role||'customer',emailVerified:!!u.emailVerified};}
 function mailConfigured(){return !!(process.env.GMAIL_APP_PASSWORD||process.env.MAIL_TRANSPORT==='mock');}
 async function sendMail(to,subject,text){
   if(process.env.MAIL_TRANSPORT==='mock'){sentMail.push({to,subject,text});return{ok:true,mock:true};}
@@ -74,14 +75,36 @@ async function handleAuth(req,res,pathname,query,body){
     if(pathname==='/api/auth/status'&&req.method==='GET')return send(res,200,{ok:true,app:APP_NAME,mailConfigured:mailConfigured(),storage:process.env.MONGODB_URI?'mongo':'memory'}),true;
     if(pathname==='/api/auth/register'&&req.method==='POST'){
       if(!rate('reg:'+ip,5,3600000))return send(res,429,{ok:false,error:'Too many attempts. Try again later.'}),true;
-      const name=String(b.name||'').trim().slice(0,80),email=norm(b.email),pw=String(b.password||'');
-      if(!name||!emailOk(email)||pw.length<8)return send(res,400,{ok:false,error:'Name, a valid email, and a password of 8+ characters are required.'}),true;
+      const name=String(b.name||'').trim().slice(0,80);
+      const username=String(b.username||'').trim().slice(0,30),usernameLower=username.toLowerCase();
+      let email=norm(b.email);
+      const pw=String(b.password||'');
+      const mailOn=mailConfigured();
+      if(pw.length<8)return send(res,400,{ok:false,error:'Password must be 8+ characters.'}),true;
+      if(username&&!/^[A-Za-z0-9_.-]{3,30}$/.test(username))return send(res,400,{ok:false,error:'Username must be 3-30 characters: letters, numbers, dots, dashes or underscores.'}),true;
+      if(email&&!emailOk(email))return send(res,400,{ok:false,error:'That email does not look right.'}),true;
+      if(mailOn&&!email)return send(res,400,{ok:false,error:'An email is required to create an account.'}),true;
+      if(!mailOn&&!email&&!username)return send(res,400,{ok:false,error:'Pick a username (or add an email) to create your free account.'}),true;
+      if(!name&&!username)return send(res,400,{ok:false,error:'Please enter your name or a username.'}),true;
+      if(usernameLower){const taken=await findUser({usernameLower});if(taken)return send(res,409,{ok:false,error:'That username is taken — pick another one.'}),true;}
+      // Username-only accounts (possible while email sending is off) get an
+      // internal placeholder address so the existing email-keyed storage
+      // keeps working; it is never shown to anyone or mailed.
+      const internal=!email;
+      if(internal)email=usernameLower+'@users.dolo45-it-services.local';
       let u=await findUser({email});
       if(u&&u.emailVerified)return send(res,409,{ok:false,error:'Account already exists, sign in.'}),true;
-      if(!u){u={_id:crypto.randomUUID(),name,email,passwordHash:hashPw(pw),role:'customer',emailVerified:false,emailVerifiedAt:null,sessionVersion:0,verifySendsToday:0,createdAt:new Date()};}
-      else u.name=name;
-      await saveUser(u);await sendVerify(req,u);
-      return send(res,200,{ok:true,message:'Check your email to verify your account.',mailConfigured:mailConfigured()}),true;
+      const isNew=!u;
+      if(!u){u={_id:crypto.randomUUID(),name:name||username,username:username||null,usernameLower:usernameLower||null,email,passwordHash:hashPw(pw),role:'customer',emailVerified:false,emailVerifiedAt:null,sessionVersion:0,verifySendsToday:0,ref:cleanRef(b.ref),createdAt:new Date()};}
+      else{u.name=name||u.name;if(username&&!u.username){u.username=username;u.usernameLower=usernameLower;}}
+      await saveUser(u);
+      if(mailOn&&!internal){if(isNew){try{await recordEvent({type:'signup',ref:u.ref,account:u.username||u.email});}catch(e){}}await sendVerify(req,u);return send(res,200,{ok:true,message:'Check your email to verify your account.',mailConfigured:true}),true;}
+      // Email sending is not configured, so a verification email could never
+      // arrive: activate the account immediately instead (the same rule the
+      // Legendary Legacy merch store uses). Signing up is free.
+      u.emailVerified=true;u.emailVerifiedAt=new Date();await saveUser(u);
+      if(isNew){try{await recordEvent({type:'signup',ref:u.ref,account:u.username||u.email});}catch(e){}}
+      return send(res,200,{ok:true,message:'Account created — signing up is free, and you are signed in. You only pay for services rendered.',mailConfigured:mailOn,active:true},sessionHeaders(req,u)),true;
     }
     if(pathname==='/api/auth/verify-code'&&req.method==='POST'){
       const email=norm(b.email),code=String(b.code||'').trim();
@@ -100,8 +123,11 @@ async function handleAuth(req,res,pathname,query,body){
     }
     if(pathname==='/api/auth/login'&&req.method==='POST'){
       if(!rate('login:'+ip,10,900000))return send(res,429,{ok:false,error:'Too many attempts. Try again later.'}),true;
-      const u=await findUser({email:norm(b.email)});
-      if(!u||!checkPw(String(b.password||''),u.passwordHash))return send(res,401,{ok:false,error:'Email or password is incorrect.'}),true;
+      const id=String(b.identifier||b.username||b.email||'').trim();
+      let u=null;
+      if(id.includes('@'))u=await findUser({email:norm(id)});
+      else if(id)u=(await findUser({usernameLower:id.toLowerCase()}))||await findUser({email:norm(id)});
+      if(!u||!checkPw(String(b.password||''),u.passwordHash))return send(res,401,{ok:false,error:'Username or password is incorrect.'}),true;
       if(!u.emailVerified)return send(res,403,{ok:false,code:'EMAIL_NOT_VERIFIED',error:'Verify your email first. Check your inbox or resend below.'}),true;
       u.lastLoginAt=new Date();await saveUser(u);
       return send(res,200,{ok:true,user:publicUser(u)},sessionHeaders(req,u)),true;
@@ -130,4 +156,4 @@ async function handleAuth(req,res,pathname,query,body){
     return send(res,404,{ok:false,error:'Not found.'}),true;
   }catch(e){console.log('[auth] error',String(e.message||e).slice(0,200));return send(res,500,{ok:false,error:'Something went wrong. Try again.'}),true;}
 }
-module.exports={handleAuth,mailConfigured,_sentMail:sentMail,_memUsers:memUsers};
+module.exports={handleAuth,mailConfigured,currentUser,_sentMail:sentMail,_memUsers:memUsers};

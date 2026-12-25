@@ -1,16 +1,19 @@
 // Dolo45 IT Services — Wesley Robinson, Pittsburgh PA.
-// Client-facing services site with on-site quote requests.
-// Quotes are stored in MongoDB (dolo45_it_services.quotes) and managed
-// from the PIN-protected /admin page. No email anywhere in the flow.
+// Client-facing services site with customer accounts, bookings and an
+// owner admin. Accounts are FREE (auth.js) — customers only pay for
+// services rendered. A booking asks for a deposit (amount set by the
+// owner in admin, seeded by the DEPOSIT_AMOUNT env var) and a preferred
+// date; the owner confirms the date and the deposit from /admin.
+// Quotes and bookings are stored in MongoDB (dolo45_it_services) and
+// referral activity is tracked by admin.js (?ref=CODE, default DOLO45).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
-const { handleAuth, mailConfigured } = require('./auth.js');
+const { handleAuth, mailConfigured, currentUser } = require('./auth.js');
+const adm = require('./admin.js');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const ADMIN_PIN = process.env.ADMIN_PIN || '';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -36,7 +39,7 @@ const SERVICES = [
   'Something Else',
 ];
 
-// --- MongoDB (lazy, cached) ---
+// --- MongoDB quotes (lazy, cached) ---
 let quotesCol = null;
 async function getQuotes() {
   if (quotesCol) return quotesCol;
@@ -48,8 +51,8 @@ async function getQuotes() {
   return quotesCol;
 }
 
-function json(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json' });
+function json(res, code, obj, headers) {
+  res.writeHead(code, { 'Content-Type': 'application/json', ...(headers || {}) });
   res.end(JSON.stringify(obj));
 }
 
@@ -67,19 +70,12 @@ function readBody(req) {
   });
 }
 
-function pinOk(req) {
-  const given = String(req.headers['x-admin-pin'] || '');
-  if (!ADMIN_PIN || given.length !== ADMIN_PIN.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(ADMIN_PIN));
-}
-
 const PRICES = JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'));
 function payments() {
   const defs = [['PayPal','PAYPAL_LINK'],['Venmo','VENMO_LINK'],['Apple Pay','APPLE_PAY_LINK'],['Chime','CHIME_LINK'],['OnePay','ONEPAY_HANDLE']];
   return defs.map(([name, env]) => { const v = process.env[env] || null; const isUrl = !!v && /^https?:\/\//i.test(v); return { name, url: isUrl ? v : null, handle: v && !isUrl ? v : null, available: !!v }; });
 }
-async function handleAi(req, res) {
-  let b; try { b = await readBody(req); } catch { return json(res, 400, { ok:false, error:'Bad request.' }); }
+async function handleAi(req, res, b) {
   const q = String(b.message || '').toLowerCase().slice(0, 500);
   if (!q) return json(res, 400, { ok:false, error:'Ask me about a price.' });
   const stop = new Set(['how','much','cost','price','for','the','a','an','do','you','charge','what','is','to','me','please']);
@@ -102,16 +98,17 @@ async function handleAi(req, res) {
   return json(res, 200, { ok:true, answer, matches: scored.map(x => x.svc) });
 }
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const accountLabel = (u) => u.username || u.email || u.name || '';
 
-async function handleQuote(req, res) {
-  let b;
-  try { b = await readBody(req); } catch { return json(res, 400, { ok: false, error: 'Bad request.' }); }
+async function handleQuote(req, res, b) {
   // Honeypot: real customers never fill this hidden field.
   if (clean(b.company_website, 200)) return json(res, 200, { ok: true });
+  const user = await currentUser(req);
+  if (!user) return json(res, 401, { ok: false, error: 'Please sign in first — accounts are free. You only pay for services rendered.' });
 
-  const name = clean(b.name, 120);
+  const name = clean(b.name, 120) || user.name || '';
   const business = clean(b.business, 160);
-  const contact = clean(b.contact, 160);
+  const contact = clean(b.contact, 160) || user.email || '';
   const service = clean(b.service, 80);
   const details = clean(b.details, 4000);
   const budget = clean(b.budget, 60);
@@ -134,6 +131,8 @@ async function handleQuote(req, res) {
       name, business, contact, service, details, budget,
       preferred: preferred || (looksEmail ? 'Email' : 'Phone call'),
       status: 'new',
+      accountId: String(user._id), account: accountLabel(user),
+      ref: adm.cleanRef(b.ref || user.ref),
       createdAt: new Date(),
     });
     return json(res, 200, { ok: true });
@@ -143,16 +142,150 @@ async function handleQuote(req, res) {
   }
 }
 
-async function handleAdmin(req, res, url) {
-  if (!pinOk(req)) return json(res, 401, { ok: false, error: 'Wrong PIN.' });
+// --- Bookings: deposit + preferred date, owner confirms -----------------------
+async function handleBookingConfig(req, res) {
+  const dep = await adm.depositAmount();
+  return json(res, 200, {
+    ok: true,
+    services: SERVICES,
+    depositAmount: dep,
+    depositConfigured: dep != null,
+    payments: payments(),
+  });
+}
+
+async function handleBookingCreate(req, res, b) {
+  const user = await currentUser(req);
+  if (!user) return json(res, 401, { ok: false, error: 'Please sign in first — accounts are free. You only pay for services rendered.' });
+  const service = clean(b.service, 80);
+  const date = clean(b.date, 10);
+  const timePref = clean(b.timePref, 30);
+  const details = clean(b.details, 4000);
+  const contact = clean(b.contact, 160) || user.email || '';
+  const budget = clean(b.budget, 60);
+  if (!SERVICES.includes(service)) return json(res, 400, { ok: false, error: 'Please pick a service.' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(new Date(date + 'T12:00:00').getTime())) {
+    return json(res, 400, { ok: false, error: 'Please pick the date you want.' });
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (new Date(date + 'T12:00:00') < today) return json(res, 400, { ok: false, error: 'That date is in the past — pick a day coming up.' });
+  if (timePref && !['Morning', 'Afternoon', 'Evening', 'No preference'].includes(timePref)) {
+    return json(res, 400, { ok: false, error: 'Pick a time of day.' });
+  }
+  if (!details) return json(res, 400, { ok: false, error: 'Tell us a little about the job.' });
+  if (!contact) return json(res, 400, { ok: false, error: 'Please enter a phone number or email so Wesley can reply.' });
+  const dep = await adm.depositAmount();
+  const ref = adm.cleanRef(b.ref || user.ref);
   try {
+    const doc = await adm.createBooking({
+      accountId: String(user._id), account: accountLabel(user), accountName: user.name || '',
+      service, date, timePref: timePref || 'No preference', details, contact, budget,
+      ref, status: 'requested',
+      depositAmount: dep,
+      depositStatus: dep == null ? 'not-set' : 'pending',
+      amountPaid: null,
+      createdAt: new Date(), updatedAt: new Date(),
+    });
+    await adm.recordEvent({ type: 'booking', ref, item: service, account: accountLabel(user) });
+    return json(res, 200, {
+      ok: true, booking: adm.publicBooking(doc), depositAmount: dep,
+      message: dep == null
+        ? 'Booking request received. Wesley will confirm your date and the deposit amount with your total — no payment until he confirms in writing.'
+        : `Booking request received. Your deposit is $${dep} — Wesley confirms your date first, then you send the deposit to hold it.`,
+    });
+  } catch (e) {
+    console.error('booking save failed:', e.message);
+    return json(res, 503, { ok: false, error: 'Booking is having trouble right now. Please try again in a few minutes.' });
+  }
+}
+
+async function handleMyBookings(req, res) {
+  const user = await currentUser(req);
+  if (!user) return json(res, 401, { ok: false, error: 'Not signed in.' });
+  const mine = await adm.userBookings(user._id);
+  return json(res, 200, { ok: true, bookings: mine.map(adm.publicBooking) });
+}
+
+// --- Referral tracking ---------------------------------------------------------
+async function handleTrack(req, res, b) {
+  const e = await adm.recordEvent({ type: b.type, ref: b.ref, item: b.item, visitor: b.visitor });
+  return json(res, 200, { ok: true, ref: e.ref, type: e.type });
+}
+
+// --- Owner admin -----------------------------------------------------------------
+function clientIp(req) { return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'ip').split(',')[0]; }
+
+async function handleAdminApi(req, res, url, b) {
+  // Sign-in is the only admin route open without a session.
+  if (url === '/api/admin/login' && req.method === 'POST') {
+    if (!adm.loginRate(clientIp(req))) return json(res, 429, { ok: false, error: 'Too many attempts. Try again later.' });
+    if (!(await adm.adminConfigured())) return json(res, 503, { ok: false, error: 'Admin is not set up yet: ADMIN_PIN is not set in the Render environment.' });
+    if (!(await adm.verifyAdminPin(String(b.pin || '')))) return json(res, 401, { ok: false, error: 'Wrong PIN — try again.' });
+    return json(res, 200, { ok: true, mustChangePin: await adm.mustChangePin() }, { 'Set-Cookie': adm.adminSessionCookie(req, false) });
+  }
+  if (!adm.adminSessionValid(req)) return json(res, 401, { ok: false, error: 'Sign in first.' });
+  try {
+    if (url === '/api/admin/logout' && req.method === 'POST') {
+      return json(res, 200, { ok: true }, { 'Set-Cookie': adm.adminSessionCookie(req, true) });
+    }
+    if (url === '/api/admin/change-pin' && req.method === 'POST') {
+      if (!(await adm.verifyAdminPin(String(b.currentPin || '')))) return json(res, 401, { ok: false, error: 'Wrong PIN — try again.' });
+      const next = String(b.newPin || '');
+      if (next.length < 4) return json(res, 400, { ok: false, error: 'New PIN must be at least 4 characters.' });
+      if (next === String(b.currentPin)) return json(res, 400, { ok: false, error: 'Pick a new PIN — it cannot be the starter PIN.' });
+      await adm.setSetting('adminPinHash', adm.hashPin(next));
+      return json(res, 200, { ok: true, message: 'PIN changed. Use the new PIN from now on — the starter PIN no longer works.' });
+    }
+    if (url === '/api/admin/analytics' && req.method === 'GET') {
+      return json(res, 200, await adm.analyticsData());
+    }
+    if (url === '/api/admin/bookings' && req.method === 'GET') {
+      const bookings = await adm.listBookings(500);
+      return json(res, 200, { ok: true, bookings: bookings.map(adm.publicBooking) });
+    }
+    if (url === '/api/admin/booking-update' && req.method === 'POST') {
+      const patch = {};
+      if (b.status != null) {
+        const s = clean(b.status, 20);
+        if (!['requested', 'confirmed', 'declined', 'completed'].includes(s)) return json(res, 400, { ok: false, error: 'Bad status.' });
+        patch.status = s;
+      }
+      if (b.depositStatus != null) {
+        const s = clean(b.depositStatus, 20);
+        if (!['pending', 'received', 'waived', 'not-set'].includes(s)) return json(res, 400, { ok: false, error: 'Bad deposit status.' });
+        patch.depositStatus = s;
+      }
+      if (b.amountPaid != null && b.amountPaid !== '') {
+        const n = Number(b.amountPaid);
+        if (!isFinite(n) || n < 0) return json(res, 400, { ok: false, error: 'Amount paid must be a number.' });
+        patch.amountPaid = Math.round(n * 100) / 100;
+      }
+      if (!Object.keys(patch).length) return json(res, 400, { ok: false, error: 'Nothing to update.' });
+      const ok = await adm.updateBooking(String(b.id || ''), patch);
+      if (!ok) return json(res, 404, { ok: false, error: 'Booking not found.' });
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/admin/settings' && req.method === 'GET') {
+      const dep = await adm.depositAmount();
+      return json(res, 200, { ok: true, depositAmount: dep, depositConfigured: dep != null, storage: adm.storageMode() });
+    }
+    if (url === '/api/admin/settings' && req.method === 'POST') {
+      if (b.depositAmount === null || b.depositAmount === '') {
+        await adm.setSetting('depositAmount', null);
+        return json(res, 200, { ok: true, depositAmount: await adm.depositAmount(), message: 'Deposit amount cleared — it will be confirmed with each booking.' });
+      }
+      const n = Number(b.depositAmount);
+      if (!isFinite(n) || n < 0) return json(res, 400, { ok: false, error: 'Deposit must be a number, 0 or more.' });
+      await adm.setSetting('depositAmount', Math.round(n * 100) / 100);
+      return json(res, 200, { ok: true, depositAmount: await adm.depositAmount(), message: 'Deposit amount saved.' });
+    }
+    // Quote requests (existing admin features, now behind the admin session).
     const col = await getQuotes();
     if (req.method === 'GET' && url === '/api/admin/quotes') {
       const quotes = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
       return json(res, 200, { ok: true, quotes });
     }
     if (req.method === 'POST' && url === '/api/admin/status') {
-      const b = await readBody(req);
       const { ObjectId } = require('mongodb');
       const status = clean(b.status, 20);
       if (!['new', 'contacted', 'done'].includes(status)) return json(res, 400, { ok: false, error: 'Bad status.' });
@@ -162,7 +295,6 @@ async function handleAdmin(req, res, url) {
       return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url === '/api/admin/delete') {
-      const b = await readBody(req);
       const { ObjectId } = require('mongodb');
       let id;
       try { id = new ObjectId(String(b.id)); } catch { return json(res, 400, { ok: false, error: 'Bad id.' }); }
@@ -172,27 +304,38 @@ async function handleAdmin(req, res, url) {
     return json(res, 404, { ok: false, error: 'Not found.' });
   } catch (e) {
     console.error('admin failed:', e.message);
-    // PIN already verified above, so error detail is safe to show Wesley.
-    return json(res, 503, { ok: false, error: 'Database unavailable.', detail: String(e.message || e).slice(0, 300) });
+    return json(res, 503, { ok: false, error: 'Something went wrong on the admin side. Try again in a few minutes.' });
   }
 }
 
 const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/health' || url === '/api/health') {
-    return json(res, 200, { ok: true, app: 'dolo45-it-services', authMailConfigured: mailConfigured() });
+    const dep = await adm.depositAmount().catch(() => null);
+    return json(res, 200, {
+      ok: true, app: 'dolo45-it-services', authMailConfigured: mailConfigured(),
+      trackingStorage: adm.storageMode(), depositConfigured: dep != null,
+      trackedLink: adm.TRACKED_LINK,
+    });
+  }
+  // Parse JSON bodies once for every API write.
+  let body = {};
+  if (url.startsWith('/api/') && (req.method === 'POST' || req.method === 'PATCH')) {
+    try { body = await readBody(req); } catch { return json(res, 400, { ok: false, error: 'Bad request.' }); }
   }
   if (url.startsWith('/api/auth/') || url === '/verify-email') {
-    let body = {};
-    if (req.method === 'POST' || req.method === 'PATCH') { try { body = await readBody(req); } catch { return json(res, 400, { ok:false, error:'Bad request.' }); } }
     const q = new URL(req.url, 'http://x').searchParams;
     if (await handleAuth(req, res, url, q, body)) return;
   }
   if (url === '/api/prices' && req.method === 'GET') return json(res, 200, { ok:true, ...PRICES });
   if (url === '/api/payments' && req.method === 'GET') return json(res, 200, { ok:true, payments: payments() });
-  if (url === '/api/ai-chat' && req.method === 'POST') return handleAi(req, res);
-  if (url === '/api/quote' && req.method === 'POST') return handleQuote(req, res);
-  if (url.startsWith('/api/admin/')) return handleAdmin(req, res, url);
+  if (url === '/api/ai-chat' && req.method === 'POST') return handleAi(req, res, body);
+  if (url === '/api/track' && req.method === 'POST') return handleTrack(req, res, body);
+  if (url === '/api/booking/config' && req.method === 'GET') return handleBookingConfig(req, res);
+  if (url === '/api/booking' && req.method === 'POST') return handleBookingCreate(req, res, body);
+  if (url === '/api/booking/me' && req.method === 'GET') return handleMyBookings(req, res);
+  if (url === '/api/quote' && req.method === 'POST') return handleQuote(req, res, body);
+  if (url.startsWith('/api/admin/')) return handleAdminApi(req, res, url, body);
   if (url.startsWith('/api/')) return json(res, 404, { ok: false, error: 'Not found.' });
 
   const rel = url === '/' ? 'index.html' : url === '/admin' ? 'admin.html' : url.replace(/^\/+/, '');

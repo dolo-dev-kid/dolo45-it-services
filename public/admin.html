@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quote Requests — Dolo45 IT Services Admin</title>
+<title>Admin — Dolo45 IT Services</title>
 <meta name="robots" content="noindex, nofollow">
 <style>
   :root{
@@ -12,7 +12,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
-  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
   header{border-bottom:1px solid var(--line)}
   .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
   .brand{font-weight:800;letter-spacing:.04em}
@@ -25,30 +25,46 @@
   .btn.danger{background:transparent;border:1px solid #7a3030;color:#ff9c9c}
   main{padding:40px 0 60px}
   h1{font-size:1.7rem;margin-bottom:6px}
-  .sub{color:var(--muted);margin-bottom:24px}
-  .login{max-width:360px;margin:60px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+  h2{font-size:1.25rem;margin:34px 0 6px}
+  .sub{color:var(--muted);margin-bottom:20px}
+  .login{max-width:380px;margin:60px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
   .login h1{font-size:1.3rem}
   .login p{color:var(--muted);margin-bottom:18px;font-size:.95rem}
-  input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 14px;font-size:1.15rem;text-align:center;letter-spacing:.3em;margin-bottom:14px}
-  input:focus{outline:2px solid var(--gold);border-color:transparent}
+  .login input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px 14px;font-size:1.15rem;text-align:center;letter-spacing:.3em;margin-bottom:14px}
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
   .err{color:#ff9c9c;font-weight:600;min-height:1.4em;margin-bottom:10px}
-  .counts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .okmsg{color:#b9f4d4;font-weight:600;min-height:1.4em;margin-bottom:10px}
+  .counts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:.9rem;color:var(--muted)}
   .pill b{color:var(--text)}
-  .quote{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
-  .quote.done{opacity:.55}
+  .linkbox{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:6px}
+  .linkbox code{color:var(--gold2);word-break:break-all;font-size:.95rem}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;font-size:.93rem;border-top:1px solid var(--line)}
+  th{border-top:0;color:var(--muted);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;background:var(--panel2)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
+  .card.done{opacity:.55}
   .qhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
   .qname{font-weight:800;font-size:1.08rem}
   .qwhen{color:var(--muted);font-size:.88rem}
   .badge{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 12px}
-  .badge.new{background:rgba(232,185,60,.16);color:var(--gold2);border:1px solid var(--gold)}
-  .badge.contacted{background:rgba(90,150,255,.14);color:#a8c8ff;border:1px solid #4a6ea8}
-  .badge.done{background:rgba(47,191,113,.14);color:#b9f4d4;border:1px solid var(--green)}
+  .badge.new,.badge.requested{background:rgba(232,185,60,.16);color:var(--gold2);border:1px solid var(--gold)}
+  .badge.contacted,.badge.confirmed{background:rgba(90,150,255,.14);color:#a8c8ff;border:1px solid #4a6ea8}
+  .badge.done,.badge.completed{background:rgba(47,191,113,.14);color:#b9f4d4;border:1px solid var(--green)}
+  .badge.declined{background:rgba(220,70,70,.12);color:#ffc9c9;border:1px solid #c04545}
+  .badge.pending{background:rgba(232,185,60,.16);color:var(--gold2);border:1px solid var(--gold)}
+  .badge.received{background:rgba(47,191,113,.14);color:#b9f4d4;border:1px solid var(--green)}
+  .badge.waived,.badge.not-set{background:rgba(90,150,255,.14);color:#a8c8ff;border:1px solid #4a6ea8}
   .qmeta{color:var(--muted);font-size:.94rem;margin:8px 0}
   .qmeta b{color:var(--text)}
   .qdetails{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.96rem;margin:10px 0 14px}
-  .qactions{display:flex;gap:10px;flex-wrap:wrap}
-  .empty{color:var(--muted);text-align:center;padding:50px 0}
+  .qactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .qactions label{font-size:.85rem;color:var(--muted)}
+  .qactions select,.qactions input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font-size:.9rem}
+  .qactions input[type=number]{width:110px}
+  .setrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .setrow input{background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:1rem;width:160px}
+  .empty{color:var(--muted);text-align:center;padding:40px 0}
   .hidden{display:none}
 </style>
 </head>
@@ -61,106 +77,275 @@
 </header>
 
 <main class="wrap">
+  <!-- Sign in -->
   <div class="login" id="loginBox">
-    <h1>Quote Requests</h1>
-    <p>Enter your admin PIN to see quote requests from the site.</p>
+    <h1>Owner Sign In</h1>
+    <p>Enter your admin PIN to see bookings, quote requests and analytics.</p>
     <div class="err" id="loginErr"></div>
-    <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" maxlength="12">
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" maxlength="32">
     <button class="btn" id="loginBtn" style="width:100%">Sign In</button>
   </div>
 
+  <!-- Forced PIN change (starter PIN rule) -->
+  <div class="login hidden" id="changeBox">
+    <h1>Choose Your Own PIN</h1>
+    <p>That was the starter PIN. Pick your own PIN now — once you save it, the starter PIN stops working and only yours opens this page.</p>
+    <div class="err" id="changeErr"></div>
+    <div class="okmsg" id="changeOk"></div>
+    <input id="curPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Starter PIN" maxlength="32" style="letter-spacing:.3em">
+    <input id="newPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Your new PIN" maxlength="32" style="letter-spacing:.3em">
+    <input id="newPin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN again" maxlength="32" style="letter-spacing:.3em">
+    <button class="btn" id="changeBtn" style="width:100%">Save My PIN</button>
+  </div>
+
   <div id="panel" class="hidden">
-    <h1>Quote Requests</h1>
+    <h1>Dashboard</h1>
+    <p class="sub" id="storageNote"></p>
+
+    <h2>Your tracked link</h2>
+    <p class="sub">Share this link — every visit, sign-up and booking that comes through it is credited to the code.</p>
+    <div class="linkbox"><code id="trackedLink"></code><button class="btn small" id="copyLinkBtn">Copy link</button><span class="okmsg" id="copyMsg"></span></div>
+
+    <h2>Totals</h2>
+    <div class="counts" id="totals"></div>
+
+    <h2>By referral code</h2>
+    <div id="byRef"></div>
+
+    <h2>Bookings</h2>
+    <p class="sub">Customers pick a service and a date. Confirm the date if you have it open, mark the deposit when it lands, and record the amount paid when the job is done.</p>
+    <div id="bookings"></div>
+
+    <h2>Booking deposit</h2>
+    <p class="sub" id="depositNote"></p>
+    <div class="setrow">
+      <input id="depositInput" type="number" min="0" step="0.01" placeholder="No amount set">
+      <button class="btn small" id="depositSave">Save deposit</button>
+      <button class="btn small ghost" id="depositClear">Clear</button>
+      <span class="okmsg" id="depositMsg"></span>
+    </div>
+
+    <h2>By service</h2>
+    <div id="byService"></div>
+
+    <h2>Quote Requests</h2>
     <p class="sub">Newest first. Mark each one contacted or done as you work them.</p>
-    <div class="counts" id="counts"></div>
-    <div id="list"></div>
+    <div class="counts" id="quoteCounts"></div>
+    <div id="quotes"></div>
   </div>
 </main>
 
 <script>
-var pin = sessionStorage.getItem('it_admin_pin') || '';
-
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
+function money(n) { return '$' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US'); }
+function when(iso) {
+  return new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET';
+}
 
 async function api(path, opts) {
   opts = opts || {};
-  opts.headers = Object.assign({ 'Content-Type': 'application/json', 'x-admin-pin': pin }, opts.headers || {});
+  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
   var r = await fetch(path, opts);
   var data = await r.json().catch(function () { return {}; });
-  if (!r.ok) throw new Error(data.error || 'Request failed');
+  if (!r.ok) { var e = new Error(data.error || 'Request failed'); e.status = r.status; throw e; }
   return data;
 }
 
-async function load() {
-  var data = await api('/api/admin/quotes');
-  document.getElementById('loginBox').classList.add('hidden');
-  document.getElementById('panel').classList.remove('hidden');
-  document.getElementById('logoutBtn').classList.remove('hidden');
-  var quotes = data.quotes || [];
+function show(id) {
+  ['loginBox', 'changeBox', 'panel'].forEach(function (x) {
+    document.getElementById(x).classList.toggle('hidden', x !== id);
+  });
+  document.getElementById('logoutBtn').classList.toggle('hidden', id === 'loginBox');
+}
+
+async function loadAll() {
+  var a = await api('/api/admin/analytics');
+  show('panel');
+  document.getElementById('storageNote').textContent =
+    a.storage === 'mongo' ? 'Live data — saved in the database.' : 'Heads up: tracking is in memory right now and resets when the app restarts.';
+  document.getElementById('trackedLink').textContent = a.trackedLink;
+  var t = a.totals;
+  document.getElementById('totals').innerHTML =
+    '<span class="pill"><b>' + t.visits + '</b> visits</span>' +
+    '<span class="pill"><b>' + t.uniqueVisitors + '</b> unique visitors</span>' +
+    '<span class="pill"><b>' + t.clicks + '</b> clicks</span>' +
+    '<span class="pill"><b>' + t.signups + '</b> sign-ups</span>' +
+    '<span class="pill"><b>' + t.bookings + '</b> bookings</span>' +
+    '<span class="pill"><b>' + t.depositsConfirmed + '</b> deposits in</span>' +
+    '<span class="pill"><b>' + money(t.revenue) + '</b> revenue</span>';
+  document.getElementById('byRef').innerHTML = a.byRef.length ?
+    '<table><tr><th>Code</th><th>Visits</th><th>Visitors</th><th>Clicks</th><th>Sign-ups</th><th>Bookings</th><th>Deposits in</th><th>Revenue</th></tr>' +
+    a.byRef.map(function (r) {
+      return '<tr><td><b>' + esc(r.ref) + '</b></td><td>' + r.visits + '</td><td>' + r.visitors + '</td><td>' + r.clicks + '</td><td>' + r.signups + '</td><td>' + r.bookings + '</td><td>' + r.depositsConfirmed + '</td><td>' + money(r.revenue) + '</td></tr>';
+    }).join('') + '</table>' :
+    '<div class="empty">No referral activity yet.</div>';
+  document.getElementById('byService').innerHTML = a.byService.length ?
+    '<table><tr><th>Service</th><th>Bookings</th><th>Revenue</th></tr>' +
+    a.byService.map(function (s) { return '<tr><td>' + esc(s.service) + '</td><td>' + s.bookings + '</td><td>' + money(s.revenue) + '</td></tr>'; }).join('') + '</table>' :
+    '<div class="empty">No bookings yet.</div>';
+  document.getElementById('depositNote').textContent = a.depositConfigured
+    ? 'Right now customers are told the deposit is ' + money(a.depositAmount) + '. Change it here any time.'
+    : 'No deposit amount is set — customers are told the deposit amount is confirmed with their booking. Set one here if you want a flat deposit.';
+  document.getElementById('depositInput').value = a.depositConfigured ? a.depositAmount : '';
+
+  var bk = await api('/api/admin/bookings');
+  var bl = document.getElementById('bookings');
+  if (!bk.bookings.length) {
+    bl.innerHTML = '<div class="empty">No bookings yet. When a signed-in customer books a service and a date, it lands here.</div>';
+  } else {
+    bl.innerHTML = bk.bookings.map(function (b) {
+      var meta = '<b>Service:</b> ' + esc(b.service) + ' &nbsp;·&nbsp; <b>Date:</b> ' + esc(b.date) + (b.timePref ? ' (' + esc(b.timePref) + ')' : '');
+      meta += '<br><b>Customer:</b> ' + esc(b.accountName || b.account || '—') + (b.account ? ' &nbsp;·&nbsp; <b>Account:</b> ' + esc(b.account) : '') + ' &nbsp;·&nbsp; <b>Reply to:</b> ' + esc(b.contact || '—');
+      meta += '<br><b>Ref:</b> ' + esc(b.ref) + ' &nbsp;·&nbsp; <b>Deposit:</b> ' + (b.depositAmount == null ? 'amount confirmed with booking' : money(b.depositAmount)) + (b.amountPaid != null ? ' &nbsp;·&nbsp; <b>Paid:</b> ' + money(b.amountPaid) : '');
+      var statusOpts = ['requested', 'confirmed', 'declined', 'completed'].map(function (s) {
+        return '<option value="' + s + '"' + (b.status === s ? ' selected' : '') + '>' + s + '</option>';
+      }).join('');
+      var depOpts = ['pending', 'received', 'waived', 'not-set'].map(function (s) {
+        return '<option value="' + s + '"' + (b.depositStatus === s ? ' selected' : '') + '>' + (s === 'not-set' ? 'no amount set' : s) + '</option>';
+      }).join('');
+      return '<div class="card">' +
+        '<div class="qhead"><span class="qname">' + esc(b.service) + ' — ' + esc(b.date) + '</span>' +
+        '<span><span class="badge ' + esc(b.status) + '">' + esc(b.status) + '</span> <span class="badge ' + esc(b.depositStatus) + '">deposit ' + esc(b.depositStatus === 'not-set' ? 'n/a' : b.depositStatus) + '</span> &nbsp;<span class="qwhen">' + when(b.createdAt) + '</span></span></div>' +
+        '<div class="qmeta">' + meta + '</div>' +
+        (b.details ? '<div class="qdetails">' + esc(b.details) + '</div>' : '') +
+        '<div class="qactions">' +
+          '<label>Status <select data-f="status" data-id="' + b.id + '">' + statusOpts + '</select></label>' +
+          '<label>Deposit <select data-f="depositStatus" data-id="' + b.id + '">' + depOpts + '</select></label>' +
+          '<label>Paid $ <input type="number" min="0" step="0.01" data-f="amountPaid" data-id="' + b.id + '" value="' + (b.amountPaid == null ? '' : b.amountPaid) + '"></label>' +
+          '<button class="btn small" data-save="' + b.id + '">Save</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  var q = await api('/api/admin/quotes');
+  var quotes = q.quotes || [];
   var n = { new: 0, contacted: 0, done: 0 };
-  quotes.forEach(function (q) { if (n[q.status] != null) n[q.status]++; });
-  document.getElementById('counts').innerHTML =
+  quotes.forEach(function (x) { if (n[x.status] != null) n[x.status]++; });
+  document.getElementById('quoteCounts').innerHTML =
     '<span class="pill"><b>' + n.new + '</b> new</span>' +
     '<span class="pill"><b>' + n.contacted + '</b> contacted</span>' +
     '<span class="pill"><b>' + n.done + '</b> done</span>';
-  var list = document.getElementById('list');
+  var list = document.getElementById('quotes');
   if (!quotes.length) {
-    list.innerHTML = '<div class="empty">No quote requests yet. When someone fills out the form on the site, it lands here.</div>';
-    return;
+    list.innerHTML = '<div class="empty">No quote requests yet.</div>';
+  } else {
+    list.innerHTML = quotes.map(function (x) {
+      var meta = '<b>Service:</b> ' + esc(x.service);
+      if (x.business) meta += ' &nbsp;·&nbsp; <b>Business:</b> ' + esc(x.business);
+      meta += '<br><b>Reply to:</b> ' + esc(x.contact) + ' &nbsp;·&nbsp; <b>Prefers:</b> ' + esc(x.preferred || '—');
+      if (x.budget) meta += ' &nbsp;·&nbsp; <b>Budget:</b> ' + esc(x.budget);
+      if (x.account) meta += '<br><b>Account:</b> ' + esc(x.account);
+      if (x.ref) meta += ' &nbsp;·&nbsp; <b>Ref:</b> ' + esc(x.ref);
+      return '<div class="card' + (x.status === 'done' ? ' done' : '') + '">' +
+        '<div class="qhead"><span class="qname">' + esc(x.name) + '</span>' +
+        '<span><span class="badge ' + esc(x.status) + '">' + esc(x.status) + '</span> &nbsp;<span class="qwhen">' + when(x.createdAt) + '</span></span></div>' +
+        '<div class="qmeta">' + meta + '</div>' +
+        '<div class="qdetails">' + esc(x.details) + '</div>' +
+        '<div class="qactions">' +
+          (x.status !== 'contacted' ? '<button class="btn small" data-qact="contacted" data-id="' + x._id + '">Mark contacted</button>' : '') +
+          (x.status !== 'done' ? '<button class="btn small ghost" data-qact="done" data-id="' + x._id + '">Mark done</button>' : '<button class="btn small ghost" data-qact="new" data-id="' + x._id + '">Reopen</button>') +
+          '<button class="btn small danger" data-qact="delete" data-id="' + x._id + '">Delete</button>' +
+        '</div></div>';
+    }).join('');
   }
-  list.innerHTML = quotes.map(function (q) {
-    var when = new Date(q.createdAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    var meta = '<b>Service:</b> ' + esc(q.service);
-    if (q.business) meta += ' &nbsp;·&nbsp; <b>Business:</b> ' + esc(q.business);
-    meta += '<br><b>Reply to:</b> ' + esc(q.contact) + ' &nbsp;·&nbsp; <b>Prefers:</b> ' + esc(q.preferred || '—');
-    if (q.budget) meta += ' &nbsp;·&nbsp; <b>Budget:</b> ' + esc(q.budget);
-    return '<div class="quote' + (q.status === 'done' ? ' done' : '') + '">' +
-      '<div class="qhead"><span class="qname">' + esc(q.name) + '</span>' +
-      '<span><span class="badge ' + esc(q.status) + '">' + esc(q.status) + '</span> &nbsp;<span class="qwhen">' + when + ' ET</span></span></div>' +
-      '<div class="qmeta">' + meta + '</div>' +
-      '<div class="qdetails">' + esc(q.details) + '</div>' +
-      '<div class="qactions">' +
-        (q.status !== 'contacted' ? '<button class="btn small" data-act="contacted" data-id="' + q._id + '">Mark contacted</button>' : '') +
-        (q.status !== 'done' ? '<button class="btn small ghost" data-act="done" data-id="' + q._id + '">Mark done</button>' : '<button class="btn small ghost" data-act="new" data-id="' + q._id + '">Reopen</button>') +
-        '<button class="btn small danger" data-act="delete" data-id="' + q._id + '">Delete</button>' +
-      '</div></div>';
-  }).join('');
 }
 
-document.getElementById('list').addEventListener('click', async function (e) {
-  var btn = e.target.closest('button[data-act]');
+document.getElementById('bookings').addEventListener('click', async function (e) {
+  var btn = e.target.closest('button[data-save]');
   if (!btn) return;
-  var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
+  var id = btn.getAttribute('data-save');
+  var card = btn.closest('.card');
+  var patch = { id: id };
+  card.querySelectorAll('[data-f]').forEach(function (el) {
+    if (el.getAttribute('data-id') === id) patch[el.getAttribute('data-f')] = el.value;
+  });
+  btn.disabled = true;
+  try { await api('/api/admin/booking-update', { method: 'POST', body: JSON.stringify(patch) }); await loadAll(); }
+  catch (err) { alert(err.message); btn.disabled = false; }
+});
+
+document.getElementById('quotes').addEventListener('click', async function (e) {
+  var btn = e.target.closest('button[data-qact]');
+  if (!btn) return;
+  var act = btn.getAttribute('data-qact'), id = btn.getAttribute('data-id');
   if (act === 'delete' && !confirm('Delete this quote request for good?')) return;
   btn.disabled = true;
   try {
     if (act === 'delete') await api('/api/admin/delete', { method: 'POST', body: JSON.stringify({ id: id }) });
     else await api('/api/admin/status', { method: 'POST', body: JSON.stringify({ id: id, status: act }) });
-    await load();
+    await loadAll();
   } catch (err) { alert(err.message); btn.disabled = false; }
 });
 
-async function tryLogin() {
-  pin = document.getElementById('pinInput').value.trim();
-  document.getElementById('loginErr').textContent = '';
-  try {
-    await load();
-    sessionStorage.setItem('it_admin_pin', pin);
-  } catch (err) {
-    document.getElementById('loginErr').textContent = err.message === 'Wrong PIN.' ? 'Wrong PIN — try again.' : err.message;
+document.getElementById('copyLinkBtn').addEventListener('click', async function () {
+  var link = document.getElementById('trackedLink').textContent;
+  try { await navigator.clipboard.writeText(link); } catch (e) {
+    var ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
   }
+  document.getElementById('copyMsg').textContent = 'Copied.';
+  setTimeout(function () { document.getElementById('copyMsg').textContent = ''; }, 2500);
+});
+
+document.getElementById('depositSave').addEventListener('click', async function () {
+  var v = document.getElementById('depositInput').value;
+  var msg = document.getElementById('depositMsg');
+  try {
+    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositAmount: v === '' ? null : Number(v) }) });
+    msg.textContent = r.message || 'Saved.';
+    await loadAll();
+  } catch (err) { msg.textContent = err.message; }
+});
+document.getElementById('depositClear').addEventListener('click', async function () {
+  var msg = document.getElementById('depositMsg');
+  try {
+    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositAmount: null }) });
+    msg.textContent = r.message || 'Cleared.';
+    await loadAll();
+  } catch (err) { msg.textContent = err.message; }
+});
+
+async function tryLogin() {
+  var pin = document.getElementById('pinInput').value.trim();
+  var err = document.getElementById('loginErr');
+  err.textContent = '';
+  try {
+    var r = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ pin: pin }) });
+    if (r.mustChangePin) {
+      document.getElementById('curPin').value = pin;
+      show('changeBox');
+    } else {
+      await loadAll();
+    }
+  } catch (e) { err.textContent = e.message; }
 }
 document.getElementById('loginBtn').addEventListener('click', tryLogin);
 document.getElementById('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLogin(); });
-document.getElementById('logoutBtn').addEventListener('click', function () {
-  sessionStorage.removeItem('it_admin_pin'); location.reload();
+
+document.getElementById('changeBtn').addEventListener('click', async function () {
+  var cur = document.getElementById('curPin').value.trim();
+  var n1 = document.getElementById('newPin').value.trim();
+  var n2 = document.getElementById('newPin2').value.trim();
+  var err = document.getElementById('changeErr');
+  err.textContent = '';
+  if (n1 !== n2) { err.textContent = 'The two new PINs do not match.'; return; }
+  try {
+    await api('/api/admin/change-pin', { method: 'POST', body: JSON.stringify({ currentPin: cur, newPin: n1 }) });
+    document.getElementById('changeOk').textContent = 'Saved. Loading your dashboard…';
+    await loadAll();
+  } catch (e) { err.textContent = e.message; }
 });
 
-if (pin) load().catch(function () { sessionStorage.removeItem('it_admin_pin'); pin = ''; });
+document.getElementById('logoutBtn').addEventListener('click', async function () {
+  try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch (e) {}
+  location.reload();
+});
+
+// Already signed in? Go straight to the dashboard.
+loadAll().catch(function () { show('loginBox'); });
 </script>
 </body>
 </html>

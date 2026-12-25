@@ -99,7 +99,7 @@
 <header>
   <div class="wrap nav">
     <div class="brand">DOLO<span>45</span> IT SERVICES</div>
-    <nav style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="#services">Services</a><a href="#remote">Remote Access</a><a href="#payments">Payments</a><a class="btn" href="#quote">Get a Quote</a></nav>
+    <nav style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="#services">Services</a><a href="#remote">Remote Access</a><a href="#payments">Payments</a><a href="#booking">Book a Service</a><a href="#ll-auth">Sign In</a><a class="btn" href="#quote">Get a Quote</a></nav>
   </div>
 </header>
 
@@ -294,11 +294,70 @@
   </div>
 </section>
 
+<section id="booking">
+  <div class="wrap">
+    <div class="quotebox">
+      <h2>Book a Service</h2>
+      <p class="sub">Pick your service and the date you want. Booking needs a free account — signing up costs nothing, and you only pay for services rendered. Wesley confirms your date if he has it open.</p>
+      <p class="sub" id="bkDeposit" style="text-align:center"></p>
+      <form id="bookingForm" novalidate>
+        <div class="row">
+          <div>
+            <label for="bkService">Service needed</label>
+            <select id="bkService" name="service" required>
+              <option value="">Pick a service…</option>
+              <option>IT Work / Computer Repair</option>
+              <option>Web Design &amp; Development</option>
+              <option>Software &amp; App Development</option>
+              <option>Computer Engineering</option>
+              <option>Graphics &amp; Branding</option>
+              <option>Point of Sale Setup</option>
+              <option>Business Plan</option>
+              <option>Proposal Writing</option>
+              <option>Contracts &amp; Agreements</option>
+              <option>Managed IT</option>
+              <option>Remote Access Services</option>
+              <option>Something Else</option>
+            </select>
+          </div>
+          <div>
+            <label for="bkDate">Date you want</label>
+            <input id="bkDate" name="date" type="date" required>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="bkTime">Time of day</label>
+            <select id="bkTime" name="timePref">
+              <option>No preference</option>
+              <option>Morning</option>
+              <option>Afternoon</option>
+              <option>Evening</option>
+            </select>
+          </div>
+          <div>
+            <label for="bkContact">Phone or email for reply</label>
+            <input id="bkContact" name="contact" type="text" autocomplete="email" maxlength="160" placeholder="How Wesley reaches you">
+          </div>
+        </div>
+        <div>
+          <label for="bkDetails">Tell us about the job</label>
+          <textarea id="bkDetails" name="details" required maxlength="4000" placeholder="What do you need done, and anything Wesley should know about the date?"></textarea>
+        </div>
+        <div class="formmsg" id="bkMsg" role="status"></div>
+        <button class="btn gold" type="submit" id="bkBtn">Request This Date</button>
+      </form>
+      <h3 style="text-align:center;margin:32px 0 12px">Your Bookings</h3>
+      <div id="myBookings" style="max-width:680px;margin:0 auto"></div>
+    </div>
+  </div>
+</section>
+
 <section id="quote">
   <div class="wrap">
     <div class="quotebox">
       <h2>Get Your Quote</h2>
-      <p class="sub">Everything happens right here — fill this out and Wesley gets your request instantly. Repairs, websites, apps, POS, branding — if it plugs in or logs on, we handle it.</p>
+      <p class="sub">Everything happens right here — fill this out and Wesley gets your request instantly. Repairs, websites, apps, POS, branding — if it plugs in or logs on, we handle it. Sending a quote request needs a free account (sign-in is below) — you only pay for services rendered.</p>
       <form id="quoteForm" novalidate>
         <div class="row">
           <div>
@@ -384,6 +443,13 @@ document.getElementById('quoteForm').addEventListener('submit', async function (
   var btn = document.getElementById('quoteBtn');
   var msg = document.getElementById('formMsg');
   msg.className = 'formmsg'; msg.textContent = '';
+  var meRes = await fetch('/api/auth/me').then(function (r) { return r.json(); }).catch(function () { return {}; });
+  if (!meRes.ok) {
+    msg.className = 'formmsg err';
+    msg.textContent = 'Please sign in first — creating an account is free, and you only pay for services rendered.';
+    document.getElementById('ll-auth').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   var payload = {
     name: document.getElementById('qName').value,
     business: document.getElementById('qBusiness').value,
@@ -392,7 +458,8 @@ document.getElementById('quoteForm').addEventListener('submit', async function (
     service: document.getElementById('qService').value,
     budget: document.getElementById('qBudget').value,
     details: document.getElementById('qDetails').value,
-    company_website: document.getElementById('qHp').value
+    company_website: document.getElementById('qHp').value,
+    ref: localStorage.getItem('ll_ref') || 'DOLO45'
   };
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
@@ -468,12 +535,13 @@ document.getElementById('aiForm').addEventListener('submit',async function(e){e.
 </script>
 <!-- Legendary Legacy sign-in + email verification -->
 <section id="ll-auth" style="max-width:520px;margin:24px auto;padding:20px;border:1px solid #c9a227;border-radius:16px;background:#141005;color:#f5eeda;font-family:system-ui,Arial,sans-serif">
-<h2 style="color:#e8c547;margin:0 0 6px">👑 Sign In / Create Account</h2>
-<p style="color:#cfc39a;font-size:14px;margin:0 0 14px">Verification email comes from <b>Legendary Legacy</b> (robinsonwesley206@gmail.com). Guest checkout still works.</p>
+<h2 style="color:#e8c547;margin:0 0 6px">👑 Sign In / Create Free Account</h2>
+<p style="color:#cfc39a;font-size:14px;margin:0 0 14px">Signing up is <b>free</b> — you only pay for services rendered. Create an account with a username or your email. Booking and quote requests need an account so Wesley can reach you back. (Verification emails, when sent, come from <b>Legendary Legacy</b> — robinsonwesley206@gmail.com.)</p>
 <div id="llAuthSignedIn" style="display:none"><p id="llAuthHello"></p><button id="llLogout" style="background:#333;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer">Sign Out</button></div>
 <form id="llAuthForm" style="display:grid;gap:10px">
 <label>Name (new accounts) <input name="name" autocomplete="name" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
-<label>Email <input name="email" type="email" required autocomplete="email" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<label>Username (new accounts — or sign in with it) <input name="username" autocomplete="username" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
+<label>Email <input name="email" type="email" autocomplete="email" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
 <label>Password <input name="password" type="password" autocomplete="current-password" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
 <label>6-digit verification code <input name="code" inputmode="numeric" maxlength="6" style="width:100%;padding:11px;border-radius:9px;border:1px solid #c9a227;background:#0a0a0a;color:#f5eeda"></label>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -488,18 +556,111 @@ document.getElementById('aiForm').addEventListener('submit',async function(e){e.
 <script>
 (function(){const f=document.getElementById('llAuthForm'),m=document.getElementById('llAuthMsg');
 async function post(p,b){const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json().catch(()=>({ok:false,error:'Network error'}));}
-async function me(){try{const r=await fetch('/api/auth/me');const j=await r.json();if(j.ok){document.getElementById('llAuthSignedIn').style.display='block';f.style.display='none';document.getElementById('llAuthHello').textContent='Signed in as '+j.user.name+' ('+j.user.email+')';}}catch(e){}}
-f.addEventListener('click',async e=>{const act=e.target.dataset&&e.target.dataset.act;if(!act)return;const d=Object.fromEntries(new FormData(f));let j;
+async function me(){try{const r=await fetch('/api/auth/me');const j=await r.json();if(j.ok){document.getElementById('llAuthSignedIn').style.display='block';f.style.display='none';document.getElementById('llAuthHello').textContent='Signed in as '+j.user.name+(j.user.username?' (@'+j.user.username+')':(j.user.email?' ('+j.user.email+')':''));}}catch(e){}}
+f.addEventListener('click',async e=>{const act=e.target.dataset&&e.target.dataset.act;if(!act)return;const d=Object.fromEntries(new FormData(f));d.ref=localStorage.getItem('ll_ref')||'DOLO45';let j;
  if(act==='login')j=await post('/api/auth/login',d);
  else if(act==='register')j=await post('/api/auth/register',d);
  else if(act==='verify')j=await post('/api/auth/verify-code',d);
  else if(act==='resend')j=await post('/api/auth/resend-verification',d);
  else if(act==='forgot')j=await post('/api/auth/forgot-password',d);
- m.textContent=(j&&(j.message||j.error))||'Done.';if(j&&j.ok&&act==='login')me();});
+ m.textContent=(j&&(j.message||j.error))||'Done.';if(j&&j.ok&&(act==='login'||act==='register')){me();if(window.llRefreshBookings)window.llRefreshBookings();}});
 document.getElementById('llLogout').onclick=async()=>{await post('/api/auth/logout',{});location.reload();};
 const reset=new URLSearchParams(location.search).get('reset');
 if(reset){const pw=prompt('Enter your new password (8+ characters)');if(pw)post('/api/auth/reset-password',{token:reset,newPassword:pw}).then(j=>{m.textContent=j.message||j.error;history.replaceState({},'',location.pathname);});}
 me();})();
+</script>
+<!-- Referral tracking: ?ref=CODE (default DOLO45) follows the visitor into sign-ups and bookings -->
+<script>
+(function(){
+  function cleanRef(v){var r=String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,40);return r||'DOLO45';}
+  var fromUrl=new URLSearchParams(location.search).get('ref');
+  var ref=fromUrl?cleanRef(fromUrl):(localStorage.getItem('ll_ref')||'DOLO45');
+  localStorage.setItem('ll_ref',ref);
+  window.LL_REF=ref;
+  var vid=localStorage.getItem('ll_vid');
+  if(!vid){vid='v'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('ll_vid',vid);}
+  function track(type,item){
+    try{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:type,ref:ref,visitor:vid,item:item||''})});}catch(e){}
+  }
+  track('visit','');
+  document.addEventListener('click',function(e){
+    var el=e.target.closest?e.target.closest('#services .card button, #remote .card button, #payments .card a, #payments .card button'):null;
+    if(!el)return;
+    var card=el.closest('.card');var h=card?card.querySelector('h3'):null;
+    track('click',h?h.textContent:'');
+  });
+})();
+</script>
+<!-- Booking: service + date + deposit, owner confirms -->
+<script>
+(function(){
+  function money(n){return '$'+(Math.round(Number(n)*100)/100).toLocaleString('en-US');}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  fetch('/api/booking/config').then(function(r){return r.json();}).then(function(d){
+    var box=document.getElementById('bkDeposit');
+    if(!box)return;
+    if(d.depositConfigured){
+      box.innerHTML='A deposit of <b>'+money(d.depositAmount)+'</b> holds your date. Book first — Wesley confirms the date, then you send the deposit by Venmo <b>@Wesley-Robinson-110</b>, Chime <b>$NHOLIFE</b> or OnePay <b>@thetrippebrand</b>. Your booking shows deposit pending until he marks it received.';
+    }else{
+      box.innerHTML='The deposit amount is <b>confirmed with your booking</b> — Wesley confirms your date and your total in writing before any payment. Deposits are paid by Venmo <b>@Wesley-Robinson-110</b>, Chime <b>$NHOLIFE</b> or OnePay <b>@thetrippebrand</b>.';
+    }
+  }).catch(function(){});
+  var dateEl=document.getElementById('bkDate');
+  if(dateEl)dateEl.min=new Date().toISOString().split('T')[0];
+  window.llRefreshBookings=async function(){
+    var wrap=document.getElementById('myBookings');
+    if(!wrap)return;
+    try{
+      var r=await fetch('/api/booking/me');var j=await r.json();
+      if(!j.ok){wrap.innerHTML='<p class="note" style="text-align:center">Sign in to see your bookings here.</p>';return;}
+      if(!j.bookings.length){wrap.innerHTML='<p class="note" style="text-align:center">No bookings yet — yours will show up here.</p>';return;}
+      wrap.innerHTML=j.bookings.map(function(b){
+        var dep=b.depositAmount==null?'Deposit: amount confirmed with booking':('Deposit: '+money(b.depositAmount)+' — '+esc(b.depositStatus));
+        return '<div class="card" style="margin-bottom:10px"><h3>'+esc(b.service)+' — '+esc(b.date)+'</h3><p>Status: <b>'+esc(b.status)+'</b> · '+dep+'</p></div>';
+      }).join('');
+    }catch(e){}
+  };
+  var form=document.getElementById('bookingForm');
+  if(form)form.addEventListener('submit',async function(e){
+    e.preventDefault();
+    var msg=document.getElementById('bkMsg'),btn=document.getElementById('bkBtn');
+    msg.className='formmsg';msg.textContent='';
+    var me=await fetch('/api/auth/me').then(function(r){return r.json();}).catch(function(){return{};});
+    if(!me.ok){
+      msg.className='formmsg err';
+      msg.textContent='Please sign in first — creating an account is free, and you only pay for services rendered.';
+      document.getElementById('ll-auth').scrollIntoView({behavior:'smooth'});
+      return;
+    }
+    var payload={
+      service:document.getElementById('bkService').value,
+      date:document.getElementById('bkDate').value,
+      timePref:document.getElementById('bkTime').value,
+      contact:document.getElementById('bkContact').value,
+      details:document.getElementById('bkDetails').value,
+      ref:localStorage.getItem('ll_ref')||'DOLO45'
+    };
+    btn.disabled=true;btn.textContent='Booking…';
+    try{
+      var r=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      var d=await r.json().catch(function(){return{};});
+      if(r.ok&&d.ok){
+        msg.className='formmsg ok';
+        msg.textContent=d.message||'Booking request received — thank you!';
+        form.reset();
+        window.llRefreshBookings();
+      }else{
+        msg.className='formmsg err';
+        msg.textContent=d.error||'Something went wrong. Please check the form and try again.';
+      }
+    }catch(err){
+      msg.className='formmsg err';
+      msg.textContent='Could not reach the server. Please try again in a few minutes.';
+    }
+    btn.disabled=false;btn.textContent='Request This Date';
+  });
+  window.llRefreshBookings();
+})();
 </script>
 </body>
 </html>
