@@ -1,9 +1,13 @@
 // Dolo45 IT Services — Wesley Robinson, Pittsburgh PA.
 // Client-facing services site with customer accounts, bookings and an
 // owner admin. Accounts are FREE (auth.js) — customers only pay for
-// services rendered. A booking asks for a deposit (amount set by the
-// owner in admin, seeded by the DEPOSIT_AMOUNT env var) and a preferred
-// date; the owner confirms the date and the deposit from /admin.
+// services rendered. Booking terms (Wesley, 2026-12-25): a deposit of
+// 40% of the service price is required to book and deposits are
+// non-refundable; the remaining balance is due before the service is
+// completed; simple add-ins and tweaks are free for the first 30 days;
+// routine maintenance is a recurring payment. The owner confirms the
+// date and the deposit from /admin. The 40% is a code default in
+// admin.js (admin-settable percent, DEPOSIT_PERCENT env seed).
 // Quotes and bookings are stored in MongoDB (dolo45_it_services) and
 // referral activity is tracked by admin.js (?ref=CODE, default DOLO45).
 const http = require('http');
@@ -71,6 +75,27 @@ function readBody(req) {
 }
 
 const PRICES = JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'));
+// Starting price per booking service: the lowest one-time (flat / "from")
+// price in that category in prices.json. Categories with no one-time price
+// (e.g. Managed IT, priced per computer/month) get null — their total is
+// confirmed in writing with the quote, and the 40% deposit applies to that
+// total. "Something Else" has no price until quoted.
+const SERVICE_PRICE = {};
+for (const svc of PRICES.services) {
+  if (!['flat', 'from'].includes(svc.unit)) continue;
+  if (SERVICE_PRICE[svc.category] == null || svc.price_usd < SERVICE_PRICE[svc.category]) {
+    SERVICE_PRICE[svc.category] = svc.price_usd;
+  }
+}
+async function servicePricing() {
+  const pct = await adm.depositPercent();
+  return SERVICES.map((service) => {
+    const price = SERVICE_PRICE[service] != null ? SERVICE_PRICE[service] : null;
+    const split = adm.splitDeposit(price, pct);
+    return { service, price, depositAmount: split.deposit, balanceAmount: split.balance };
+  });
+}
+const DEPOSIT_TERMS = '40% of the total is due as a deposit to book \u2014 deposits are non-refundable. The remaining balance is due before your service is completed.';
 function payments() {
   const defs = [['PayPal','PAYPAL_LINK'],['Venmo','VENMO_LINK'],['Apple Pay','APPLE_PAY_LINK'],['Chime','CHIME_LINK'],['OnePay','ONEPAY_HANDLE']];
   return defs.map(([name, env]) => { const v = process.env[env] || null; const isUrl = !!v && /^https?:\/\//i.test(v); return { name, url: isUrl ? v : null, handle: v && !isUrl ? v : null, available: !!v }; });
@@ -144,12 +169,14 @@ async function handleQuote(req, res, b) {
 
 // --- Bookings: deposit + preferred date, owner confirms -----------------------
 async function handleBookingConfig(req, res) {
-  const dep = await adm.depositAmount();
+  const pct = await adm.depositPercent();
   return json(res, 200, {
     ok: true,
     services: SERVICES,
-    depositAmount: dep,
-    depositConfigured: dep != null,
+    depositPercent: pct,
+    depositConfigured: true,
+    depositTerms: DEPOSIT_TERMS,
+    servicePricing: await servicePricing(),
     payments: payments(),
   });
 }
@@ -174,24 +201,31 @@ async function handleBookingCreate(req, res, b) {
   }
   if (!details) return json(res, 400, { ok: false, error: 'Tell us a little about the job.' });
   if (!contact) return json(res, 400, { ok: false, error: 'Please enter a phone number or email so Wesley can reply.' });
-  const dep = await adm.depositAmount();
+  const pct = await adm.depositPercent();
+  const price = SERVICE_PRICE[service] != null ? SERVICE_PRICE[service] : null;
+  const split = adm.splitDeposit(price, pct);
   const ref = adm.cleanRef(b.ref || user.ref);
   try {
     const doc = await adm.createBooking({
       accountId: String(user._id), account: accountLabel(user), accountName: user.name || '',
       service, date, timePref: timePref || 'No preference', details, contact, budget,
       ref, status: 'requested',
-      depositAmount: dep,
-      depositStatus: dep == null ? 'not-set' : 'pending',
+      servicePrice: price,
+      depositPercent: pct,
+      depositAmount: split.deposit,
+      balanceAmount: split.balance,
+      depositStatus: split.deposit == null ? 'not-set' : 'pending',
       amountPaid: null,
       createdAt: new Date(), updatedAt: new Date(),
     });
     await adm.recordEvent({ type: 'booking', ref, item: service, account: accountLabel(user) });
     return json(res, 200, {
-      ok: true, booking: adm.publicBooking(doc), depositAmount: dep,
-      message: dep == null
-        ? 'Booking request received. Wesley will confirm your date and the deposit amount with your total — no payment until he confirms in writing.'
-        : `Booking request received. Your deposit is $${dep} — Wesley confirms your date first, then you send the deposit to hold it.`,
+      ok: true, booking: adm.publicBooking(doc),
+      depositPercent: pct, servicePrice: price,
+      depositAmount: split.deposit, balanceAmount: split.balance,
+      message: split.deposit == null
+        ? `Booking request received. Wesley will confirm your date and your total in writing first. ${DEPOSIT_TERMS}`
+        : `Booking request received. ${DEPOSIT_TERMS} For ${service} (starting at $${price}), your deposit is $${split.deposit} and your balance is $${split.balance}. Wesley confirms your date first, then you send the deposit to hold it.`,
     });
   } catch (e) {
     console.error('booking save failed:', e.message);
@@ -266,18 +300,18 @@ async function handleAdminApi(req, res, url, b) {
       return json(res, 200, { ok: true });
     }
     if (url === '/api/admin/settings' && req.method === 'GET') {
-      const dep = await adm.depositAmount();
-      return json(res, 200, { ok: true, depositAmount: dep, depositConfigured: dep != null, storage: adm.storageMode() });
+      const pct = await adm.depositPercent();
+      return json(res, 200, { ok: true, depositPercent: pct, depositConfigured: true, depositDefault: adm.DEFAULT_DEPOSIT_PERCENT, storage: adm.storageMode() });
     }
     if (url === '/api/admin/settings' && req.method === 'POST') {
-      if (b.depositAmount === null || b.depositAmount === '') {
-        await adm.setSetting('depositAmount', null);
-        return json(res, 200, { ok: true, depositAmount: await adm.depositAmount(), message: 'Deposit amount cleared — it will be confirmed with each booking.' });
+      if (b.depositPercent === null || b.depositPercent === '') {
+        await adm.setSetting('depositPercent', null);
+        return json(res, 200, { ok: true, depositPercent: await adm.depositPercent(), message: `Deposit percent reset to the standard ${adm.DEFAULT_DEPOSIT_PERCENT}%.` });
       }
-      const n = Number(b.depositAmount);
-      if (!isFinite(n) || n < 0) return json(res, 400, { ok: false, error: 'Deposit must be a number, 0 or more.' });
-      await adm.setSetting('depositAmount', Math.round(n * 100) / 100);
-      return json(res, 200, { ok: true, depositAmount: await adm.depositAmount(), message: 'Deposit amount saved.' });
+      const n = Number(b.depositPercent);
+      if (!isFinite(n) || n < 0 || n > 100) return json(res, 400, { ok: false, error: 'Deposit percent must be a number between 0 and 100.' });
+      await adm.setSetting('depositPercent', Math.round(n * 100) / 100);
+      return json(res, 200, { ok: true, depositPercent: await adm.depositPercent(), message: 'Deposit percent saved.' });
     }
     // Quote requests (existing admin features, now behind the admin session).
     const col = await getQuotes();
@@ -311,12 +345,12 @@ async function handleAdminApi(req, res, url, b) {
 const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/health' || url === '/api/health') {
-    const dep = await adm.depositAmount().catch(() => null);
+    const depPct = await adm.depositPercent().catch(() => adm.DEFAULT_DEPOSIT_PERCENT);
     const mongo = await adm.mongoConnected().catch(() => false);
     return json(res, 200, {
       ok: true, app: 'dolo45-it-services', authMailConfigured: mailConfigured(),
       mongoConnected: mongo,
-      trackingStorage: mongo ? 'mongo' : 'memory', depositConfigured: dep != null,
+      trackingStorage: mongo ? 'mongo' : 'memory', depositConfigured: true, depositPercent: depPct,
       trackedLink: adm.TRACKED_LINK,
     });
   }

@@ -116,14 +116,16 @@
     <p class="sub">Customers pick a service and a date. Confirm the date if you have it open, mark the deposit when it lands, and record the amount paid when the job is done.</p>
     <div id="bookings"></div>
 
-    <h2>Booking deposit</h2>
+    <h2>Booking deposit — percent of price</h2>
     <p class="sub" id="depositNote"></p>
     <div class="setrow">
-      <input id="depositInput" type="number" min="0" step="0.01" placeholder="No amount set">
-      <button class="btn small" id="depositSave">Save deposit</button>
-      <button class="btn small ghost" id="depositClear">Clear</button>
+      <input id="depositInput" type="number" min="0" max="100" step="1" placeholder="40">
+      <span style="color:var(--muted)">% of the service price</span>
+      <button class="btn small" id="depositSave">Save percent</button>
+      <button class="btn small ghost" id="depositClear">Reset to 40%</button>
       <span class="okmsg" id="depositMsg"></span>
     </div>
+    <p class="sub" style="margin-top:10px">Wesley's terms: deposits are non-refundable, the balance is due before the service is completed, simple add-ins and tweaks are free for the first 30 days, and routine maintenance is a recurring payment.</p>
 
     <h2>By service</h2>
     <div id="byService"></div>
@@ -187,10 +189,8 @@ async function loadAll() {
     '<table><tr><th>Service</th><th>Bookings</th><th>Revenue</th></tr>' +
     a.byService.map(function (s) { return '<tr><td>' + esc(s.service) + '</td><td>' + s.bookings + '</td><td>' + money(s.revenue) + '</td></tr>'; }).join('') + '</table>' :
     '<div class="empty">No bookings yet.</div>';
-  document.getElementById('depositNote').textContent = a.depositConfigured
-    ? 'Right now customers are told the deposit is ' + money(a.depositAmount) + '. Change it here any time.'
-    : 'No deposit amount is set — customers are told the deposit amount is confirmed with their booking. Set one here if you want a flat deposit.';
-  document.getElementById('depositInput').value = a.depositConfigured ? a.depositAmount : '';
+  document.getElementById('depositNote').textContent = 'Customers pay a deposit of ' + a.depositPercent + '% of the service price to book (non-refundable), and the balance before their service is completed. The standard is 40% — change the percent here any time.';
+  document.getElementById('depositInput').value = a.depositPercent;
 
   var bk = await api('/api/admin/bookings');
   var bl = document.getElementById('bookings');
@@ -200,7 +200,8 @@ async function loadAll() {
     bl.innerHTML = bk.bookings.map(function (b) {
       var meta = '<b>Service:</b> ' + esc(b.service) + ' &nbsp;·&nbsp; <b>Date:</b> ' + esc(b.date) + (b.timePref ? ' (' + esc(b.timePref) + ')' : '');
       meta += '<br><b>Customer:</b> ' + esc(b.accountName || b.account || '—') + (b.account ? ' &nbsp;·&nbsp; <b>Account:</b> ' + esc(b.account) : '') + ' &nbsp;·&nbsp; <b>Reply to:</b> ' + esc(b.contact || '—');
-      meta += '<br><b>Ref:</b> ' + esc(b.ref) + ' &nbsp;·&nbsp; <b>Deposit:</b> ' + (b.depositAmount == null ? 'amount confirmed with booking' : money(b.depositAmount)) + (b.amountPaid != null ? ' &nbsp;·&nbsp; <b>Paid:</b> ' + money(b.amountPaid) : '');
+      meta += '<br><b>Ref:</b> ' + esc(b.ref);
+      meta += '<br><b>Price:</b> ' + (b.servicePrice == null ? 'confirmed with quote' : money(b.servicePrice)) + ' &nbsp;·&nbsp; <b>Deposit' + (b.depositPercent != null ? ' (' + b.depositPercent + '%)' : '') + ':</b> ' + (b.depositAmount == null ? '40% of confirmed total' : money(b.depositAmount)) + ' &nbsp;·&nbsp; <b>Balance:</b> ' + (b.balanceAmount == null ? 'due before completion' : money(b.balanceAmount)) + (b.amountPaid != null ? ' &nbsp;·&nbsp; <b>Paid:</b> ' + money(b.amountPaid) : '');
       var statusOpts = ['requested', 'confirmed', 'declined', 'completed'].map(function (s) {
         return '<option value="' + s + '"' + (b.status === s ? ' selected' : '') + '>' + s + '</option>';
       }).join('');
@@ -294,7 +295,7 @@ document.getElementById('depositSave').addEventListener('click', async function 
   var v = document.getElementById('depositInput').value;
   var msg = document.getElementById('depositMsg');
   try {
-    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositAmount: v === '' ? null : Number(v) }) });
+    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositPercent: v === '' ? null : Number(v) }) });
     msg.textContent = r.message || 'Saved.';
     await loadAll();
   } catch (err) { msg.textContent = err.message; }
@@ -302,7 +303,7 @@ document.getElementById('depositSave').addEventListener('click', async function 
 document.getElementById('depositClear').addEventListener('click', async function () {
   var msg = document.getElementById('depositMsg');
   try {
-    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositAmount: null }) });
+    var r = await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({ depositPercent: null }) });
     msg.textContent = r.message || 'Cleared.';
     await loadAll();
   } catch (err) { msg.textContent = err.message; }

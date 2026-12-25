@@ -255,6 +255,7 @@
 <section id="payments"><div class="wrap">
 <h2>Pay Your Way</h2>
 <p class="sub">Order Now, get your total confirmed in writing, then pay by PayPal, Venmo, Apple Pay, Chime, or OnePay.</p>
+<p class="sub" style="max-width:760px;margin-left:auto;margin-right:auto">How payment works: a <b>40% deposit</b> is required to book — <b>deposits are non-refundable</b>. The <b>remaining balance is due before your service is completed</b>. Simple add-ins and tweaks are <b>free for the first 30 days</b> after your service. Routine maintenance is billed as a <b>recurring payment</b>.</p>
 <div class="grid" id="payGrid"></div>
 </div></section>
 <section>
@@ -300,6 +301,7 @@
       <h2>Book a Service</h2>
       <p class="sub">Pick your service and the date you want. Booking needs a free account — signing up costs nothing, and you only pay for services rendered. Wesley confirms your date if he has it open.</p>
       <p class="sub" id="bkDeposit" style="text-align:center"></p>
+      <p class="sub" style="text-align:center;max-width:760px;margin-left:auto;margin-right:auto">Our terms: a <b>40% deposit</b> is required to book — <b>deposits are non-refundable</b>. The <b>remaining balance is due before your service is completed</b>. Simple add-ins and tweaks are <b>free for the first 30 days</b>. Routine maintenance is a <b>recurring payment</b>.</p>
       <form id="bookingForm" novalidate>
         <div class="row">
           <div>
@@ -596,15 +598,24 @@ me();})();
 (function(){
   function money(n){return '$'+(Math.round(Number(n)*100)/100).toLocaleString('en-US');}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  fetch('/api/booking/config').then(function(r){return r.json();}).then(function(d){
+  var bkCfg=null;
+  function bkDepositText(){
     var box=document.getElementById('bkDeposit');
-    if(!box)return;
-    if(d.depositConfigured){
-      box.innerHTML='A deposit of <b>'+money(d.depositAmount)+'</b> holds your date. Book first — Wesley confirms the date, then you send the deposit by Venmo <b>@Wesley-Robinson-110</b>, Chime <b>$NHOLIFE</b> or OnePay <b>@thetrippebrand</b>. Your booking shows deposit pending until he marks it received.';
+    if(!box||!bkCfg)return;
+    var pct=bkCfg.depositPercent==null?40:bkCfg.depositPercent;
+    var sel=document.getElementById('bkService');
+    var row=null;
+    (bkCfg.servicePricing||[]).forEach(function(r){if(sel&&r.service===sel.value)row=r;});
+    var pay=' Deposits are paid by Venmo <b>@Wesley-Robinson-110</b>, Chime <b>$NHOLIFE</b> or OnePay <b>@thetrippebrand</b>. Your booking shows deposit pending until Wesley marks it received.';
+    if(row&&row.price!=null){
+      box.innerHTML='A <b>'+pct+'% deposit</b> is required to book — deposits are <b>non-refundable</b>. For '+esc(row.service)+' (starting at '+money(row.price)+'): deposit <b>'+money(row.depositAmount)+'</b>, remaining balance <b>'+money(row.balanceAmount)+'</b> due before your service is completed. Book first — Wesley confirms your date, then you send the deposit to hold it.'+pay;
     }else{
-      box.innerHTML='The deposit amount is <b>confirmed with your booking</b> — Wesley confirms your date and your total in writing before any payment. Deposits are paid by Venmo <b>@Wesley-Robinson-110</b>, Chime <b>$NHOLIFE</b> or OnePay <b>@thetrippebrand</b>.';
+      box.innerHTML='A <b>'+pct+'% deposit</b> is required to book — deposits are <b>non-refundable</b>. The remaining balance is due before your service is completed. Wesley confirms your date and your total in writing, then you send the deposit to hold it.'+pay;
     }
-  }).catch(function(){});
+  }
+  fetch('/api/booking/config').then(function(r){return r.json();}).then(function(d){bkCfg=d;bkDepositText();}).catch(function(){});
+  var svcEl=document.getElementById('bkService');
+  if(svcEl)svcEl.addEventListener('change',bkDepositText);
   var dateEl=document.getElementById('bkDate');
   if(dateEl)dateEl.min=new Date().toISOString().split('T')[0];
   window.llRefreshBookings=async function(){
@@ -615,8 +626,10 @@ me();})();
       if(!j.ok){wrap.innerHTML='<p class="note" style="text-align:center">Sign in to see your bookings here.</p>';return;}
       if(!j.bookings.length){wrap.innerHTML='<p class="note" style="text-align:center">No bookings yet — yours will show up here.</p>';return;}
       wrap.innerHTML=j.bookings.map(function(b){
-        var dep=b.depositAmount==null?'Deposit: amount confirmed with booking':('Deposit: '+money(b.depositAmount)+' — '+esc(b.depositStatus));
-        return '<div class="card" style="margin-bottom:10px"><h3>'+esc(b.service)+' — '+esc(b.date)+'</h3><p>Status: <b>'+esc(b.status)+'</b> · '+dep+'</p></div>';
+        var dep=b.depositAmount==null?'Deposit: 40% of your confirmed total — amount confirmed with booking':('Deposit: '+money(b.depositAmount)+' ('+esc(b.depositStatus)+')');
+        var bal=b.balanceAmount==null?'':(' · Balance due before completion: '+money(b.balanceAmount));
+        var prc=b.servicePrice==null?'':(' · Service price: '+money(b.servicePrice));
+        return '<div class="card" style="margin-bottom:10px"><h3>'+esc(b.service)+' — '+esc(b.date)+'</h3><p>Status: <b>'+esc(b.status)+'</b>'+prc+'<br>'+dep+bal+'</p></div>';
       }).join('');
     }catch(e){}
   };

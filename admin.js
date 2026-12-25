@@ -15,7 +15,8 @@
 //   GET  /api/admin/analytics    -> totals + by-referral + by-service
 //   GET  /api/admin/bookings     -> booking list
 //   POST /api/admin/booking-update {id,status?,depositStatus?,amountPaid?}
-//   GET/POST /api/admin/settings -> {depositAmount} (seeded by DEPOSIT_AMOUNT env)
+//   GET/POST /api/admin/settings -> {depositPercent} (Wesley's rule: 40% of
+//   the service price, non-refundable; code default 40, admin may override)
 // PIN rule (Wesley's house pattern): the starter ADMIN_PIN lives ONLY in the
 // Render environment. It works only until the owner exchanges it: after the
 // first sign-in the owner must choose his own PIN, the replacement is stored
@@ -87,18 +88,28 @@ async function setSetting(key, value) {
   if (c) { try { await c.settings.updateOne({ _id: key }, { $set: { value } }, { upsert: true }); return; } catch { /* fall through */ } }
   memSettings[key] = value;
 }
-// Deposit: admin-set value in settings wins; DEPOSIT_AMOUNT env is the seed.
-// Returns null when no amount is set anywhere (UI then says the deposit
-// amount is confirmed with the booking — never invent a number).
-async function depositAmount() {
-  const v = await getSetting('depositAmount');
-  if (typeof v === 'number' && isFinite(v) && v >= 0) return v;
-  const env = process.env.DEPOSIT_AMOUNT;
+// Deposit rule (Wesley, 2026-12-25): the deposit is a PERCENT of the service
+// price — 40% by default, non-refundable, balance due before completion.
+// An admin-set percent in settings wins; DEPOSIT_PERCENT env is the seed;
+// otherwise the code default of 40 applies — including while Mongo is down
+// (settings fall back to memory, then to this default). Always a number.
+const DEFAULT_DEPOSIT_PERCENT = 40;
+async function depositPercent() {
+  const v = await getSetting('depositPercent');
+  if (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100) return v;
+  const env = process.env.DEPOSIT_PERCENT;
   if (env != null && String(env).trim() !== '') {
     const n = Number(env);
-    if (isFinite(n) && n >= 0) return n;
+    if (isFinite(n) && n >= 0 && n <= 100) return n;
   }
-  return null;
+  return DEFAULT_DEPOSIT_PERCENT;
+}
+// Split a price into deposit + balance at the current percent. The balance
+// is price-minus-deposit so the two always add back up to the price.
+function splitDeposit(price, pct) {
+  if (typeof price !== 'number' || !isFinite(price) || price < 0) return { deposit: null, balance: null };
+  const deposit = Math.round(price * pct) / 100;
+  return { deposit, balance: Math.round((price - deposit) * 100) / 100 };
 }
 
 // ---- Tracking ---------------------------------------------------------------
@@ -213,6 +224,9 @@ function publicBooking(b) {
     details: b.details || '', contact: b.contact || '', budget: b.budget || '',
     accountName: b.accountName || '', account: b.account || '',
     ref: b.ref || DEFAULT_REF, status: b.status,
+    servicePrice: (typeof b.servicePrice === 'number') ? b.servicePrice : null,
+    depositPercent: (typeof b.depositPercent === 'number') ? b.depositPercent : null,
+    balanceAmount: (typeof b.balanceAmount === 'number') ? b.balanceAmount : null,
     depositAmount: (typeof b.depositAmount === 'number') ? b.depositAmount : null,
     depositStatus: b.depositStatus, amountPaid: (typeof b.amountPaid === 'number') ? b.amountPaid : null,
     createdAt: b.createdAt, updatedAt: b.updatedAt || null,
@@ -244,14 +258,14 @@ async function analyticsData() {
     const s = byService[b.service] || (byService[b.service] = { service: b.service, bookings: 0, revenue: 0 });
     s.bookings++; s.revenue += rev;
   }
-  const dep = await depositAmount();
+  const depPct = await depositPercent();
   const connected = !!(await cols());
   return {
     ok: true,
     storage: connected ? 'mongo' : 'memory',
     trackedLink: TRACKED_LINK,
-    depositAmount: dep,
-    depositConfigured: dep != null,
+    depositPercent: depPct,
+    depositConfigured: true,
     totals: {
       visits, uniqueVisitors: visitors.size, clicks, signups,
       bookings: bookings.length, depositsConfirmed,
@@ -269,7 +283,7 @@ async function analyticsData() {
 
 module.exports = {
   cleanRef, DEFAULT_REF, TRACKED_LINK, storageMode, hashPin,
-  recordEvent, getSetting, setSetting, depositAmount,
+  recordEvent, getSetting, setSetting, depositPercent, splitDeposit, DEFAULT_DEPOSIT_PERCENT,
   pinState, verifyAdminPin, mustChangePin, adminConfigured,
   adminSessionValid, adminSessionCookie, loginRate,
   createBooking, listBookings, userBookings, updateBooking, publicBooking,
