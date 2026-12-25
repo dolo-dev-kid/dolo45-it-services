@@ -15,7 +15,7 @@ const DB_NAME = 'dolo45_it_services';
 const DEFAULT_APP_URL = 'https://dolo45-it-services-f6lr.onrender.com';
 const sentMail = []; // populated only when MAIL_TRANSPORT=mock (tests)
 const memUsers = new Map();
-let usersCol = null, mongoTried = false;
+let usersCol = null, mongoTried = false, lastTry = 0;
 const hits = new Map();
 function sha(s){return crypto.createHash('sha256').update(String(s)).digest('hex');}
 function hashPw(pw){const salt=crypto.randomBytes(16).toString('hex');const h=crypto.scryptSync(pw,salt,64,{N:16384,r:8,p:1}).toString('hex');return `scrypt$16384$${salt}$${h}`;}
@@ -26,10 +26,13 @@ function signJwt(u){const now=Math.floor(Date.now()/1000);const head=b64u(JSON.s
 function verifyJwt(t){try{const[a,b,s]=String(t).split('.');const exp=crypto.createHmac('sha256',jwtSecret()).update(a+'.'+b).digest('base64url');if(!crypto.timingSafeEqual(Buffer.from(s),Buffer.from(exp)))return null;const p=JSON.parse(Buffer.from(b,'base64url').toString());if(p.exp<Math.floor(Date.now()/1000))return null;return p;}catch{return null;}}
 async function col(){
   if(usersCol)return usersCol;
-  if(!process.env.MONGODB_URI||mongoTried)return null;
-  mongoTried=true;
-  try{const{MongoClient}=require('mongodb');const c=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:8000});await c.connect();usersCol=c.db(DB_NAME).collection('users');await usersCol.createIndex({email:1},{unique:true}).catch(()=>{});console.log('[auth] Mongo users connected ('+DB_NAME+')');return usersCol;}
-  catch(e){console.log('[auth] Mongo unavailable, using in-memory users (accounts reset on restart):',String(e.message||e).slice(0,160));return null;}
+  if(!process.env.MONGODB_URI)return null;
+  // Retry until the first successful connect (at most once every 15s) so a
+  // transient failure at cold start does not latch in-memory mode forever.
+  if(mongoTried&&Date.now()-lastTry<15000)return null;
+  mongoTried=true;lastTry=Date.now();
+  try{const{MongoClient}=require('mongodb');const c=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:8000});await c.connect();await c.db(DB_NAME).command({ping:1});usersCol=c.db(DB_NAME).collection('users');await usersCol.createIndex({email:1},{unique:true}).catch(()=>{});console.log('[auth] Mongo users connected ('+DB_NAME+')');return usersCol;}
+  catch(e){console.log('[auth] Mongo connect FAILED, using in-memory users until the next retry:',String(e.message||e).slice(0,200));return null;}
 }
 async function findUser(q){const c=await col();if(c)return c.findOne(q);for(const u of memUsers.values()){if(Object.entries(q).every(([k,v])=>u[k]===v))return u;}return null;}
 async function saveUser(u){u.updatedAt=new Date();const c=await col();if(c){await c.updateOne({_id:u._id},{$set:u},{upsert:true});}else memUsers.set(u.email,u);return u;}

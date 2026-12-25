@@ -312,9 +312,11 @@ const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/health' || url === '/api/health') {
     const dep = await adm.depositAmount().catch(() => null);
+    const mongo = await adm.mongoConnected().catch(() => false);
     return json(res, 200, {
       ok: true, app: 'dolo45-it-services', authMailConfigured: mailConfigured(),
-      trackingStorage: adm.storageMode(), depositConfigured: dep != null,
+      mongoConnected: mongo,
+      trackingStorage: mongo ? 'mongo' : 'memory', depositConfigured: dep != null,
       trackedLink: adm.TRACKED_LINK,
     });
   }

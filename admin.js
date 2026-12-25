@@ -32,7 +32,7 @@ const TRACKED_LINK = 'https://dolo45-it-services-f6lr.onrender.com/?ref=' + DEFA
 const memEvents = [];
 const memSettings = {};
 const memBookings = [];
-let dbCols = null, mongoTried = false;
+let dbCols = null, mongoTried = false, lastTry = 0;
 
 function cleanRef(v) {
   const r = String(v || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40);
@@ -45,12 +45,17 @@ const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
 async function cols() {
   if (dbCols) return dbCols;
-  if (!process.env.MONGODB_URI || mongoTried) return null;
-  mongoTried = true;
+  if (!process.env.MONGODB_URI) return null;
+  // Retry until the first successful connect (at most once every 15s) — a
+  // transient failure at cold start must not latch the app into in-memory
+  // mode for the life of the process.
+  if (mongoTried && Date.now() - lastTry < 15000) return null;
+  mongoTried = true; lastTry = Date.now();
   try {
     const { MongoClient } = require('mongodb');
     const c = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
     await c.connect();
+    await c.db(DB_NAME).command({ ping: 1 });
     const db = c.db(DB_NAME);
     dbCols = {
       events: db.collection('trackEvents'),
@@ -64,10 +69,11 @@ async function cols() {
     console.log('[admin] Mongo connected (' + DB_NAME + ')');
     return dbCols;
   } catch (e) {
-    console.log('[admin] Mongo unavailable, using in-memory storage (resets on restart):', String(e.message || e).slice(0, 160));
+    console.log('[admin] Mongo connect FAILED, using in-memory storage until the next retry:', String(e.message || e).slice(0, 200));
     return null;
   }
 }
+async function mongoConnected() { return !!(await cols()); }
 function storageMode() { return process.env.MONGODB_URI ? 'mongo' : 'memory'; }
 
 // ---- Settings -------------------------------------------------------------
@@ -239,9 +245,10 @@ async function analyticsData() {
     s.bookings++; s.revenue += rev;
   }
   const dep = await depositAmount();
+  const connected = !!(await cols());
   return {
     ok: true,
-    storage: storageMode(),
+    storage: connected ? 'mongo' : 'memory',
     trackedLink: TRACKED_LINK,
     depositAmount: dep,
     depositConfigured: dep != null,
@@ -266,5 +273,5 @@ module.exports = {
   pinState, verifyAdminPin, mustChangePin, adminConfigured,
   adminSessionValid, adminSessionCookie, loginRate,
   createBooking, listBookings, userBookings, updateBooking, publicBooking,
-  analyticsData, _cols: cols,
+  analyticsData, _cols: cols, mongoConnected,
 };
