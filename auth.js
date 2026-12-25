@@ -36,7 +36,12 @@ async function col(){
 }
 async function findUser(q){const c=await col();if(c)return c.findOne(q);for(const u of memUsers.values()){if(Object.entries(q).every(([k,v])=>u[k]===v))return u;}return null;}
 async function saveUser(u){u.updatedAt=new Date();const c=await col();if(c){await c.updateOne({_id:u._id},{$set:u},{upsert:true});}else memUsers.set(u.email,u);return u;}
-function publicUser(u){const internal=String(u.email||'').endsWith('@users.dolo45-it-services.local');return{id:u._id,name:u.name,username:u.username||null,email:internal?null:u.email,role:u.role||'customer',emailVerified:!!u.emailVerified};}
+// Personal share code: the member's username as a referral code (sanitized
+// like every ref), or a stable code derived from the account id when the
+// account has no username. Their share link is /?ref=<shareCode> and all
+// activity through it attributes to them in the admin analytics.
+function shareCodeFor(u){if(u.username)return cleanRef(u.username);const raw=String(u._id||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();return raw?('U'+raw.slice(0,8)):'USER';}
+function publicUser(u){const internal=String(u.email||'').endsWith('@users.dolo45-it-services.local');return{id:u._id,name:u.name,username:u.username||null,email:internal?null:u.email,role:u.role||'customer',emailVerified:!!u.emailVerified,shareCode:shareCodeFor(u)};}
 function mailConfigured(){return !!(process.env.GMAIL_APP_PASSWORD||process.env.MAIL_TRANSPORT==='mock');}
 async function sendMail(to,subject,text){
   if(process.env.MAIL_TRANSPORT==='mock'){sentMail.push({to,subject,text});return{ok:true,mock:true};}

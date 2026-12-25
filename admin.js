@@ -275,7 +275,7 @@ async function analyticsData() {
       ref: r.ref, visits: r.visits, visitors: r.visitors.size, clicks: r.clicks,
       signups: r.signups, bookings: r.bookings, depositsConfirmed: r.depositsConfirmed,
       revenue: Math.round(r.revenue * 100) / 100,
-    })).sort((a, b) => b.visits - a.visits || b.bookings - a.bookings),
+    })).sort((a, b) => b.revenue - a.revenue || b.visits - a.visits || b.bookings - a.bookings),
     byService: Object.values(byService).map(s => ({ ...s, revenue: Math.round(s.revenue * 100) / 100 })).sort((a, b) => b.bookings - a.bookings),
     generatedAt: new Date().toISOString(),
   };

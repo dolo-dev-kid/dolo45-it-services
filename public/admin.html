@@ -109,7 +109,16 @@
     <h2>Totals</h2>
     <div class="counts" id="totals"></div>
 
-    <h2>By referral code</h2>
+    <h2>Give somebody their own code</h2>
+    <p class="sub">Type a person's name and get their personal code plus a ready-to-send tracked link — for people who don't have an account yet. Anything that comes in through their link (visits, sign-ups, bookings, money) shows up under their code on the board below.</p>
+    <div class="linkbox">
+      <input id="codeName" type="text" placeholder="Person's name — e.g. Tangie" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:1rem;min-width:220px;flex:1">
+      <button class="btn small" id="codeGenBtn">Make their link</button>
+    </div>
+    <div class="linkbox hidden" id="codeOutBox"><code id="codeOutLink"></code><button class="btn small" id="codeCopyBtn">Copy link</button><span class="okmsg" id="codeCopyMsg"></span></div>
+
+    <h2>People's codes — who's bringing what</h2>
+    <p class="sub">One row per person's code: everything that came in through their link. Sorted by revenue, then visits. DOLO45 is your own code. A signed-in customer's code is their username.</p>
     <div id="byRef"></div>
 
     <h2>Bookings</h2>
@@ -280,6 +289,26 @@ document.getElementById('quotes').addEventListener('click', async function (e) {
     else await api('/api/admin/status', { method: 'POST', body: JSON.stringify({ id: id, status: act }) });
     await loadAll();
   } catch (err) { alert(err.message); btn.disabled = false; }
+});
+
+function cleanRefJS(v) {
+  var r = String(v || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 40);
+  return r || 'DOLO45';
+}
+document.getElementById('codeGenBtn').addEventListener('click', function () {
+  var code = cleanRefJS(document.getElementById('codeName').value);
+  var base = (document.getElementById('trackedLink').textContent || 'https://dolo45-it-services-f6lr.onrender.com/?ref=DOLO45').split('?')[0];
+  document.getElementById('codeOutLink').textContent = base + '?ref=' + encodeURIComponent(code);
+  document.getElementById('codeOutBox').classList.remove('hidden');
+  document.getElementById('codeCopyMsg').textContent = 'Code: ' + code;
+});
+document.getElementById('codeCopyBtn').addEventListener('click', async function () {
+  var link = document.getElementById('codeOutLink').textContent;
+  try { await navigator.clipboard.writeText(link); } catch (e) {
+    var ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  document.getElementById('codeCopyMsg').textContent = 'Copied.';
+  setTimeout(function () { document.getElementById('codeCopyMsg').textContent = ''; }, 2500);
 });
 
 document.getElementById('copyLinkBtn').addEventListener('click', async function () {
